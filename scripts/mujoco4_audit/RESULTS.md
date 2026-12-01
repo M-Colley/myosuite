@@ -2,6 +2,13 @@
 
 Setup: MyoSuite `dev` at `3395e72a`, myo-sim 0.2.5, musclemimic_models 1.0.6, numpy 2.5.5, torch 2.15.0, Python 3.12, Windows 11 x86-64. Each MuJoCo version runs in its own uv venv with `--override mujoco==<version>`. The scripts and the raw tables are on [`M-Colley/myosuite:mujoco4-model-audit`](https://github.com/M-Colley/myosuite/tree/mujoco4-model-audit/scripts/mujoco4_audit). One command reproduces every number below: `python scripts/mujoco4_audit/run.py --work ../mujoco4-audit`.
 
+#### Correction to the earlier compatibility report in this issue
+
+The [compatibility report](https://github.com/MyoHub/myosuite/issues/818#issuecomment-6903646597) attributed five rollout failures to 4.0.1 and stated that every other CPU test passes on 4.0.1. Both statements are wrong on `dev` `3395e72a`.
+
+- `test_parity` fails for BaodingP2, RelocateP1, HandReorient8 and LegRoughTerrainWalk on 3.17.0 as well, with the same magnitudes as on 4.0.1. These four failures therefore do not come from 4.0.1. The frozen baselines also disagree with 3.17.0 on this machine, so they need regeneration regardless of the 4.x switch.
+- Two tests change outcome with 4.0.1: `test_matches_upstream_terra_rollout` (qpos drift 4.9e-2) and `test_baseline_policy_tags_an_idle_player` (finding 7). The earlier report did not list the second test. Its body is unchanged since `7e4f9121`, and it skips itself when the baseline ONNX cannot be downloaded.
+
 #### Findings
 
 1. **The 4.0.0 side-site rule (`a65050166`) changes the muscle paths of every model that contains an arm or the finger.** The 228 registered CPU envs compile to 26 distinct wrapped-tendon models. 10 of them change, covering 54 env ids: the myo_sim arm (ArmReach, Relocate, TableTennis), the classic MyoArm (Bimanual), the full body (FullBody, Mimic, ChaseTagFB*, MimicBimanual) and the finger (myoFinger, motorFinger, 16 env ids). Elbow, hand, legs, OSL, Soccer and torso models give the same lengths and moment arms in both versions (max abs difference below 1e-12 mm).
@@ -11,7 +18,6 @@ Setup: MyoSuite `dev` at `3395e72a`, myo-sim 0.2.5, musclemimic_models 1.0.6, nu
 5. **55 distinct tendons still jump on 4.0.1.** The hand `RI2` (7.1 to 9.8 mm) and the torso `ercspn` (15.2 mm, no side site) jumps are identical in both versions.
 6. **The legs change only compile-time constants.** `recfem` is 170.8 mm longer on 3.17.0 at raw `qpos0`, where 3.17.0 wraps it around `KnExt_at_fem_wrap` (7 wrap points vs 5) although the straight segment clears the cylinder. Raw `qpos0` violates the knee joint couplings by 0.052. With the couplings applied, both versions give 511.97 mm. In the compiled models of 212 envs, the physics fields that differ are qpos0-derived constants (`tendon_length0`, `actuator_length0`, `actuator_acc0`, `tendon_invweight0`, `tendon_lengthspring`). None of them enters the dynamics: no muscle uses an automatic peak force (`force < 0`), and no changed tendon has stiffness, a limit or friction loss. Mesh polygon data (`mesh_poly*`) also differs in 43 envs. Whether it causes the contact drift in HandReorient8 and LegRoughTerrainWalk (replays diverge at steps 40 and 29, max obs difference 1.5e-3 and 1.2e-4) is untested.
 7. **The published ChaseTag baseline stops working on 4.0.1.** The `myoChallengeChaseTagFBVs-v0` ONNX chaser tags an idle player in 20 of 20 CHASE seeds on 3.17.0 and in 0 of 20 on 4.0.1. `myoArmReachRandom-v0` diverges at step 0, with mean return 745.9 vs 743.8 and 80 % success in both. Elbow, finger, hand, torso and LegWalk policies keep their returns (max abs obs difference 0.015).
-8. **Four of the five parity failures reported earlier in this issue also fail on 3.17.0.** `test_parity` fails for BaodingP2, RelocateP1, HandReorient8 and LegRoughTerrainWalk on 3.17.0 with the same magnitudes as on 4.0.1. The frozen baselines therefore differ from 3.17.0 on this machine as well. Only two tests change outcome with 4.0.1: `test_baseline_policy_tags_an_idle_player` (finding 7) and `test_matches_upstream_terra_rollout` (qpos drift 4.9e-2).
 
 #### Other changes from 3.15.0 to 4.0.1
 
