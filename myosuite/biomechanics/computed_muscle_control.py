@@ -56,20 +56,29 @@ class ComputedMuscleControlConfig:
     """Feedback gains and the static optimization of every step.
 
     Attributes:
-        kp: Position gain [1/s^2]. OpenSim uses 100; on MyoSuite's elbow and arm 400
-            tracked 2-2.5 times closer at 50-250 Hz control. Larger gains track smooth
-            references closer still and pass a noisy reference's noise to the
-            excitations.
-        kv: Velocity gain [1/s]; ``None`` is ``2 sqrt(kp)``, a critically damped error.
+        kp: Position gain [1/s^2], for all dofs or ``(nv,)`` per dof. OpenSim uses
+            100; on MyoSuite's elbow and arm 400 tracked 2-2.5 times closer at 50-250 Hz
+            control. Larger gains track smooth references closer still and pass a noisy
+            reference's noise to the excitations.
+        kv: Velocity gain [1/s], scalar or per dof; ``None`` is ``2 sqrt(kp)``, a
+            critically damped error.
         apply_reserves: Apply the reserve and residual actuators in the simulation, as
             OpenSim does. Without them the simulation falls behind wherever the
             muscles cannot supply the load.
+        residual_fraction: Below 1 (residual reduction), each step subtracts
+            ``(1 - fraction) M_r^-1 r`` from a free joint's desired accelerations
+            (``M_r`` its block of the mass matrix, ``r`` its residuals) and solves
+            again: the residuals shrink to about this fraction, the other dofs keep
+            tracking, and the root departs from a reference that is inconsistent with
+            the contact forces. OpenSim's RRA trades residual effort against the
+            root's tracking error, which leaves such a fraction.
         optimization: Static-optimization settings.
     """
 
-    kp: float = 400.0
-    kv: float | None = None
+    kp: float | np.ndarray = 400.0
+    kv: float | np.ndarray | None = None
     apply_reserves: bool = True
+    residual_fraction: float = 1.0
     optimization: StaticOptimizationConfig = field(
         default_factory=StaticOptimizationConfig
     )
@@ -176,8 +185,16 @@ class ComputedMuscleControl:
         self._damping_implicit = model.dof_damping * euler_damp
         self._damping_explicit = model.dof_damping * (not euler_damp)
         self._moment = np.zeros((model.nu, model.nv))
-        self.kp = self.config.kp
-        self.kv = 2.0 * np.sqrt(self.kp) if self.config.kv is None else self.config.kv
+        self._roots = [
+            slice(model.jnt_dofadr[j], model.jnt_dofadr[j] + 6)
+            for j in np.flatnonzero(model.jnt_type == mujoco.mjtJoint.mjJNT_FREE)
+        ]
+        self.kp = np.asarray(self.config.kp, dtype=np.float64)
+        self.kv = (
+            2.0 * np.sqrt(self.kp)
+            if self.config.kv is None
+            else np.asarray(self.config.kv, dtype=np.float64)
+        )
 
     def reset(
         self,
@@ -321,10 +338,14 @@ class ComputedMuscleControl:
         external = self._known_loads(data)
 
         # Velocity-dependent forces at the velocity that delivers qacc* over the step.
-        qvel = data.qvel + self._velocity_fraction(data, n_substeps) * qacc * (
-            n_substeps * m.opt.timestep
-        )
+        fraction = self._velocity_fraction(data, n_substeps)
+        span = n_substeps * m.opt.timestep
+        qvel = data.qvel + fraction * qacc * span
         res = self.optimizer.solve(data.qpos, qvel, qacc, external, high, low)
+        if self.config.residual_fraction < 1.0 and self._roots:
+            qacc = qacc + self._root_correction(res.reserve)
+            qvel = data.qvel + fraction * qacc * span
+            res = self.optimizer.solve(data.qpos, qvel, qacc, external, high, low)
         u_plan = self._invert(current, res.activation[idx], n_substeps, reach_post)
         if not self._early.all():
             actual = self._rollout_activation(current, u_plan, n_substeps)[0]
@@ -375,6 +396,21 @@ class ComputedMuscleControl:
             qacc_desired=qacc,
             optimization=res,
         )
+
+    def _root_correction(self, reserve: np.ndarray) -> np.ndarray:
+        """Change of the free joints' accelerations that scales their residuals by
+        ``residual_fraction`` at fixed joint accelerations and contact forces."""
+        m, d = self.optimizer.model, self.optimizer.data
+        delta, unit, column = np.zeros(m.nv), np.zeros(m.nv), np.empty(m.nv)
+        for root in self._roots:
+            block = np.empty((6, 6))
+            for i in range(6):
+                unit[:] = 0.0
+                unit[root.start + i] = 1.0
+                mujoco.mj_mulM(m, d, column, unit)
+                block[:, i] = column[root]
+            delta[root] = np.linalg.solve(block, reserve[root])
+        return -(1.0 - self.config.residual_fraction) * delta
 
     def _velocity_fraction(self, data: mujoco.MjData, n_substeps: int) -> np.ndarray:
         """Per dof, the fraction ``c`` of the step's velocity change ``T qacc*`` at which

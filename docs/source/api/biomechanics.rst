@@ -60,6 +60,9 @@ Inverse dynamics & muscle redundancy
 .. automodule:: myosuite.biomechanics.computed_muscle_control
    :members:
 
+.. automodule:: myosuite.biomechanics.residual_reduction
+   :members:
+
 Uncertainty bands
 -----------------
 
