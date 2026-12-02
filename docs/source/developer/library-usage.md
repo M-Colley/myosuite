@@ -36,6 +36,7 @@ See [docs/source/developer/mjlab-design-guide.md](mjlab-design-guide.md) for the
 | Contact force | `mujoco.mj_contactForce` | Manual contact struct field access |
 | Body/site/joint ID | `mujoco.mj_name2id` | Hardcoded integer indices |
 | Jacobian | `mujoco.mj_jacBody`, `mj_jacSite` | Manual Jacobian computation |
+| Foot sliding / sinking in a clip | `myosuite.biomechanics.foot_contact.clean_foot_contact` | Per-clip foot locks or height thresholds in scripts |
 | Site IK / marker fitting | `myosuite.biomechanics.inverse_kinematics.solve_ik`, `myosuite.core.retargeting.retarget` | Per-task IK loops or finite-difference Jacobians |
 | Muscle activations for a motion (static optimization), excitations that make a simulation track it (CMC) | `myosuite.biomechanics.static_optimization.StaticOptimizer`, `myosuite.biomechanics.computed_muscle_control.computed_muscle_control` | Optimizer loops copied from tutorials 3.3 / 3.4 |
 | OpenSim `.mot` / `.sto` coordinates (free root included) as model `qpos` | `myosuite.biomechanics.opensim_motion.opensim_motion_to_qpos` | Hand-written readers and pelvis mappings in tutorials |
