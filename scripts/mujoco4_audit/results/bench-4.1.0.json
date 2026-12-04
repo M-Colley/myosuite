@@ -1,0 +1,15 @@
+{
+ "mujoco": "4.1.0",
+ "steps": 1000,
+ "repeats": 15,
+ "cpu": 2,
+ "us_per_step": {
+  "myoElbowPose1D6MRandom-v0": 4.5993998646736145,
+  "myoHandReorient8-v0": 30.71229998022318,
+  "myoLegWalk-v0": 27.108600130304694,
+  "myoTorsoPoseFixed-v0": 43.43610000796616,
+  "myoChallengeBimanual-v0": 64.11249982193112,
+  "myoChallengeTableTennisP0-v0": 110.58270023204386,
+  "myoChallengeChaseTagFBVs-v0": 353.72989997267723
+ }
+}

@@ -4,7 +4,8 @@ For each MuJoCo version this creates a uv venv with MyoSuite installed in editab
 ``mujoco`` pin overridden (``uv run --with`` cannot override the ``mujoco<4`` requirement of
 MyoSuite and myo-sim). It then runs, in parallel across versions, the wrapped-tendon sweep
 (``tendon_sweep.py``), the compiled-model dump (``model_diff.py``), the rollouts
-(``rollout_diff.py``) and the CPU test suite, and compares the first version with the others.
+(``rollout_diff.py``) and the CPU test suite. It compares the first version with each other
+version, and each later version with the one before it.
 Finished steps are skipped on a rerun; pass ``--force`` to redo them.
 
     python scripts/mujoco4_audit/run.py --work ../mujoco4-audit
@@ -40,30 +41,48 @@ def venv_python(venv: Path) -> Path:
     return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
 
+def venv_works(py: Path) -> bool:
+    # A cleanup of the temp folder can delete package files and leave a venv that no longer
+    # imports, so check the imports instead of the interpreter alone.
+    probe = [str(py), "-P", "-c", "import numpy, mujoco, torch, myosuite"]
+    return py.exists() and subprocess.run(probe, capture_output=True).returncode == 0
+
+
 def setup_venv(work: Path, version: str, python: str) -> Path:
     venv = work / f"venv-{version}"
     py = venv_python(venv)
-    if py.exists():
-        return py
-    override = work / f"override-{version}.txt"
-    override.write_text(f"mujoco=={version}\n")
-    subprocess.run(["uv", "venv", "--python", python, str(venv)], check=True)
-    subprocess.run(
-        [
-            "uv",
-            "pip",
-            "install",
-            "--python",
-            str(py),
-            "--override",
-            str(override),
-            "-e",
-            f"{REPO}[dev]",
-            "onnx",
-            "usd-core",
-        ],
+    if not venv_works(py):
+        override = work / f"override-{version}.txt"
+        override.write_text(f"mujoco=={version}\n")
+        if not py.exists():
+            subprocess.run(["uv", "venv", "--python", python, str(venv)], check=True)
+        subprocess.run(
+            [
+                "uv",
+                "pip",
+                "install",
+                "--python",
+                str(py),
+                "--reinstall",
+                "--override",
+                str(override),
+                "-e",
+                f"{REPO}[dev]",
+                "onnx",
+                "usd-core",
+            ],
+            check=True,
+        )
+    # Record the resolved packages, so that a difference between versions can be traced
+    # to MuJoCo alone. The editable MyoSuite line holds a local path; the report header
+    # gives its commit instead.
+    freeze = subprocess.run(
+        ["uv", "pip", "freeze", "--exclude-editable", "--python", str(py)],
+        capture_output=True,
+        text=True,
         check=True,
-    )
+    ).stdout
+    (work / "runs" / f"freeze-{version}.txt").write_text(freeze, newline="\n")
     return py
 
 
@@ -224,7 +243,7 @@ def main() -> None:
         required=True,
         help="directory for venvs and results (outside the repo)",
     )
-    ap.add_argument("--versions", nargs="+", default=["3.17.0", "4.0.1"])
+    ap.add_argument("--versions", nargs="+", default=["3.17.0", "4.0.1", "4.1.0"])
     ap.add_argument("--python", default="3.12")
     ap.add_argument("--skip-pytest", action="store_true")
     ap.add_argument("--force", action="store_true", help="redo finished steps")
@@ -258,10 +277,11 @@ def main() -> None:
         f"MyoSuite `{commit.strip()}`, Python {args.python}, {platform.system()} {platform.machine()}, "
         f"{versions}.\n\n"
     )
-    report = header + "\n".join(
-        compare(work, pys[args.versions[0]], args.versions[0], v)
-        for v in args.versions[1:]
-    )
+    # Compare every version with the first one, and each later version with the one before it,
+    # so a new release shows both its total change and its change against the last release.
+    first, rest = args.versions[0], args.versions[1:]
+    pairs = [(first, v) for v in rest] + list(zip(rest, rest[1:]))
+    report = header + "\n".join(compare(work, pys[va], va, vb) for va, vb in pairs)
     (work / "report.md").write_text(report, newline="\n")
     print(f"wrote {work / 'report.md'}", file=sys.stderr)
 
