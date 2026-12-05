@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 from typing import Any
@@ -581,6 +582,77 @@ def test_retarget_bvh_myofullbody_stand_walk_aliases_and_jump(
     apex_sole = float(low_jump[20].min())
     assert np.max(np.abs(stance_sole)) < 0.01
     assert apex_sole > 0.18
+
+
+def _as_lafan1_convention(clip: rb.BVHClip, bmap: rb.BVHMap) -> rb.BVHClip:
+    """Re-express a T-pose clip like LAFAN1: same motion, every bone along local +x."""
+    jidx = {n: i for i, n in enumerate(clip.joint_names)}
+    Cs = np.tile(np.eye(3), (len(clip.joints), 1, 1))
+    for name, C in bmap.bind.items():
+        if name in jidx:
+            Cs[jidx[name]] = np.asarray(C)
+    joints, rest = list(clip.joints), np.empty_like(clip.rest_positions)
+    for j, jnt in enumerate(clip.joints):
+        if jnt.parent < 0:
+            rest[j] = jnt.offset
+            continue
+        if jnt.is_end_site:
+            Cs[j] = Cs[jnt.parent]
+        off = Cs[jnt.parent].T @ np.asarray(jnt.offset)
+        rest[j] = rest[jnt.parent] + off
+        joints[j] = dataclasses.replace(jnt, offset=tuple(float(v) for v in off))
+    return dataclasses.replace(
+        clip,
+        joints=tuple(joints),
+        rotations=clip.rotations @ Cs,
+        rest_positions=rest,
+    )
+
+
+def test_retarget_bvh_lafan1_zero_pose_is_bound(
+    fullbody: mujoco.MjModel, tmp_path: Path
+) -> None:
+    """LAFAN1's zero-channel pose (limbs along +x) gives the same targets as a T-pose."""
+    bmap = rb.LAFAN1_MYOFULLBODY
+    tpose = rb.parse_bvh(_make_walking_bvh(tmp_path / "walk.bvh"))
+    lafan = _as_lafan1_convention(tpose, bmap)
+    np.testing.assert_allclose(lafan.positions, tpose.positions)
+    leg = lafan.joint_names.index("LeftLeg")
+    assert lafan.joints[leg].offset[0] > 0.3  # thigh along +x, as in LAFAN1
+
+    src, lmap = rb.bvh_source(fullbody, bmap)
+    want = src.targets(tpose, fullbody, lmap)
+    want_knee = src._last["knee_flexion"]
+    # Root travel scales with the thigh + shank length ratio (model / subject).
+    names = [p.name for p in bmap.points]
+    mp = src.calibration.model_pos
+    rest = dict(zip(tpose.joint_names, tpose.rest_positions))
+
+    def leg(pts: list[np.ndarray]) -> float:
+        return float(sum(np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])))
+
+    want_scale = np.mean(
+        [
+            leg([mp[names.index(f"{s}{n}")] for n in ("Hip", "Knee", "Ankle")])
+            / leg([rest[f"{b}{n}"] for n in ("UpLeg", "Leg", "Foot")])
+            for s, b in (("L_", "Left"), ("R_", "Right"))
+        ]
+    )
+    assert src._last["s_root"] == pytest.approx(want_scale)
+    got = src.targets(lafan, fullbody, lmap)
+    for name in ("pos", "quat", "seed", "posture"):
+        np.testing.assert_allclose(
+            getattr(got, name), getattr(want, name), atol=1e-9, err_msg=name
+        )
+    np.testing.assert_array_equal(got.contact, want.contact)
+    for side in ("l", "r"):
+        np.testing.assert_allclose(
+            src._last["knee_flexion"][side], want_knee[side], atol=1e-9
+        )
+
+    unbound, _ = rb.bvh_source(fullbody, dataclasses.replace(bmap, bind={}))
+    with pytest.raises(ValueError, match="not a T-pose"):
+        unbound.targets(lafan, fullbody, lmap)
 
 
 def test_retarget_bvh_cli_end_to_end(fullbody: mujoco.MjModel, tmp_path: Path) -> None:

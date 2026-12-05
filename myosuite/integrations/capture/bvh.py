@@ -28,7 +28,7 @@ Conversion contracts:
 from __future__ import annotations
 
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -494,6 +494,10 @@ class BVHMap:
         period_joint: Joint used to estimate stride period.
         posture: ``(joint, value, weight)`` independent-joint posture priors.
         hinges: Segment-angle hinge priors (e.g. elbows).
+        bind: Per-joint ``(3, 3)`` rotations that re-express a zero-channel pose that is
+            not a T-pose (e.g. LAFAN1, whose limbs all point along ``+x``) as one. Applied
+            only when the clip's zero-channel pose is not upright; end sites inherit their
+            parent's rotation and unlisted joints keep the identity.
     """
 
     name: str
@@ -513,6 +517,7 @@ class BVHMap:
     period_joint: str = ""
     posture: tuple[tuple[str, float, float], ...] = ()
     hinges: tuple[BVHHinge, ...] = ()
+    bind: dict[str, tuple[tuple[float, ...], ...]] = field(default_factory=dict)
 
 
 def _limb_points() -> tuple[BVHPoint, ...]:
@@ -584,9 +589,26 @@ def _limb_points() -> tuple[BVHPoint, ...]:
     return tuple(pts)
 
 
+# LAFAN1's zero-channel pose has every bone along local +x. These signed permutations
+# turn it into a T-pose in BVH canonical axes; the left arm already points along +x.
+_LAFAN1_TRUNK = ((0.0, 0.0, 1.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+_LAFAN1_LEG = ((0.0, 0.0, -1.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0))
+_LAFAN1_FOOT = ((0.0, 0.0, -1.0), (0.0, 1.0, 0.0), (1.0, 0.0, 0.0))
+_LAFAN1_RIGHT_ARM = ((-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0))
+_LAFAN1_BIND: dict[str, tuple[tuple[float, ...], ...]] = {
+    **dict.fromkeys(
+        ("Hips", "Spine", "Spine1", "Spine2", "Neck", "Head"), _LAFAN1_TRUNK
+    ),
+    **dict.fromkeys(("LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"), _LAFAN1_LEG),
+    **dict.fromkeys(("LeftFoot", "LeftToe", "RightFoot", "RightToe"), _LAFAN1_FOOT),
+    **dict.fromkeys(
+        ("RightShoulder", "RightArm", "RightForeArm", "RightHand"), _LAFAN1_RIGHT_ARM
+    ),
+}
+
 LAFAN1_MYOFULLBODY = BVHMap(
     name="lafan1-bvh->myofullbody",
-    version="1",
+    version="2",
     points=(
         BVHPoint("Hips", ("LeftUpLeg", "RightUpLeg"), "pelvis", ("femur_l", "femur_r")),
         BVHPoint(
@@ -640,6 +662,7 @@ LAFAN1_MYOFULLBODY = BVHMap(
         )
         for B, m in (("Left", "_l"), ("Right", "_r"))
     ),
+    bind=_LAFAN1_BIND,
 )
 """Ubisoft LAFAN1 (and compatible CMU / Mixamo) ``.bvh`` skeletons onto ``myofullbody``."""
 
@@ -761,6 +784,64 @@ def _resolve_contact_side(
     return ids
 
 
+def _rest_upright(clip: BVHClip, bmap: BVHMap, rest: np.ndarray) -> bool:
+    """Whether the root-to-feet direction of *rest* points down (BVH ``-y``) within 45 deg."""
+    jidx = {n: i for i, n in enumerate(clip.joint_names)}
+    root = [_resolve_joint(n, jidx, bmap.aliases) for n in bmap.points[0].bvh]
+    feet = [
+        _resolve_joint(n, jidx, bmap.aliases)
+        for side in bmap.contact_joints
+        for n in side
+    ]
+    if not feet:
+        return True
+    d = rest[feet].mean(axis=0) - rest[root].mean(axis=0)
+    return bool(-d[1] > np.cos(np.pi / 4) * np.linalg.norm(d))
+
+
+def bind_rest_pose(clip: BVHClip, bmap: BVHMap) -> BVHClip:
+    """Return *clip* with a T-pose zero-channel pose, applying :attr:`BVHMap.bind` if needed.
+
+    World joint positions are unchanged: rotations become ``R @ C.T`` and offsets
+    ``C_parent @ offset``, so the rest pose is the bind pose.
+
+    Raises:
+        ValueError: If the zero-channel pose is not upright and *bmap* has no bind
+            that makes it upright.
+    """
+    if _rest_upright(clip, bmap, clip.rest_positions):
+        return clip
+    if not bmap.bind:
+        raise ValueError(
+            f"{bmap.name}: the clip's zero-channel pose is not a T-pose (root-to-feet "
+            "direction is not BVH -y); add a `bind` to the BVHMap"
+        )
+    jidx = {n: i for i, n in enumerate(clip.joint_names)}
+    Cs = np.tile(np.eye(3), (len(clip.joints), 1, 1))
+    for name, C in bmap.bind.items():
+        j = _resolve_joint(name, jidx, bmap.aliases, required=False)
+        if j is not None:
+            Cs[j] = _check_proper_rotation(np.asarray(C, dtype=np.float64))
+    joints = list(clip.joints)
+    rest = np.empty_like(clip.rest_positions)
+    for j, jnt in enumerate(clip.joints):
+        off = np.asarray(jnt.offset, dtype=np.float64)
+        if jnt.parent < 0:
+            rest[j] = off
+            continue
+        if jnt.is_end_site:
+            Cs[j] = Cs[jnt.parent]
+        off = Cs[jnt.parent] @ off
+        rest[j] = rest[jnt.parent] + off
+        joints[j] = replace(jnt, offset=(float(off[0]), float(off[1]), float(off[2])))
+    if not _rest_upright(clip, bmap, rest):
+        raise ValueError(
+            f"{bmap.name}: the bind does not make the zero-channel pose upright"
+        )
+    rotations = np.einsum("tjab,jcb->tjac", clip.rotations, Cs)
+    return replace(clip, joints=tuple(joints), rotations=rotations, rest_positions=rest)
+
+
 def knee_flexion(
     clip: BVHClip,
     bmap: BVHMap = LAFAN1_MYOFULLBODY,
@@ -811,6 +892,7 @@ class BVHSource:
         """Build :class:`~.retarget.ClipTargets` of a ``.bvh`` clip on *model*."""
         c, bmap = self.calibration, self.bmap
         clip = path if isinstance(path, BVHClip) else parse_bvh(path, scale=self.scale)
+        clip = bind_rest_pose(clip, bmap)
         n_total = len(clip.positions)
         t0, t1 = self.trim
         if t0 < 0 or t1 < 0 or (n_total - t1 - t0) < 1:
@@ -846,9 +928,29 @@ class BVHSource:
         sole_floor = np.percentile(sole[..., 2], 2, axis=0)
         floor = float(sole_floor.min()) if sole_floor.size else 0.0
 
-        rest_low = float(rest_w[all_c, 2].min()) if all_c else float(rest_w[:, 2].min())
-        hip_rest = max(float(xr[0][2] - rest_low), 1e-6)
-        s_root = c.hip_height / hip_rest
+        # Root travel scales with leg length (thigh + shank, pose-invariant): from each
+        # ankle point (the first contact joint per side) up to the child of the root.
+        ankle_names = {side[0] for side in bmap.contact_joints if side}
+        ratios = []
+        for k, p in enumerate(bmap.points):
+            if not (p.bvh and set(p.bvh) <= ankle_names):
+                continue
+            model_len = subj_len_leg = 0.0
+            while bmap.points[k].parent not in (None, names[0]):
+                par = names.index(bmap.points[k].parent)
+                model_len += float(np.linalg.norm(c.model_pos[k] - c.model_pos[par]))
+                subj_len_leg += float(np.linalg.norm(xr[k] - xr[par]))
+                k = par
+            if subj_len_leg > 1e-6:
+                ratios.append(model_len / subj_len_leg)
+        if ratios:
+            s_root = float(np.mean(ratios))
+        else:
+            rest_low = (
+                float(rest_w[all_c, 2].min()) if all_c else float(rest_w[:, 2].min())
+            )
+            hip_rest = max(float(xr[0][2] - rest_low), 1e-6)
+            s_root = c.hip_height / hip_rest
 
         T = len(x[0])
         out = np.empty((len(names), T, 3), dtype=np.float64)
@@ -996,6 +1098,7 @@ __all__ = [
     "BVHOrientation",
     "BVHPoint",
     "BVHSource",
+    "bind_rest_pose",
     "bvh_source",
     "calibrate_bvh",
     "knee_flexion",
