@@ -20,8 +20,11 @@ from myosuite.biomechanics.computed_muscle_control import (
 )
 from myosuite.biomechanics.inverse_dynamics import ClipKinematics
 from myosuite.biomechanics.residual_reduction import (
+    MAX_COM_SHIFT,
     ResidualReductionConfig,
+    _root_rotation,
     adjust_mass_properties,
+    foot_slip,
     residual_reduction,
     root_residual,
 )
@@ -82,13 +85,65 @@ def test_mass_centre_and_mass_are_recovered_from_known_loads() -> None:
     assert np.degrees(np.ptp(ref["qpos"][:, 7])) > 40.0
     model = _torso(scale=0.92)
     adjusted, offset, mass_change = adjust_mass_properties(
-        model, ref["qpos"], ref["qvel"], ref["qacc"], ref["qfrc_applied"]
+        model,
+        ref["qpos"],
+        ref["qvel"],
+        ref["qacc"],
+        ref["qfrc_applied"],
+        max_shift=0.05,
     )
     np.testing.assert_array_equal(model.body_ipos[1], 0.0)  # the input is unchanged
     np.testing.assert_allclose(offset, [0.03, 0.0, -0.02], atol=5e-4)
     total = true.body_mass.sum()
     assert abs(mass_change - (total - model.body_mass.sum())) < 0.002 * total
     np.testing.assert_allclose(adjusted.body_inertia, true.body_inertia, rtol=0.002)
+
+
+def test_mass_centre_shift_is_limited_and_optional() -> None:
+    """The default bound keeps the shift's direction and length; either adjustment
+    can be left out without the other changing."""
+    true = _torso(0.03, -0.02)
+    ref = _supported_motion(true)
+    args = (ref["qpos"], ref["qvel"], ref["qacc"], ref["qfrc_applied"])
+    model = _torso()
+    _, free, _ = adjust_mass_properties(model, *args, max_shift=0.05)
+    _, bound, _ = adjust_mass_properties(model, *args)
+    assert abs(np.linalg.norm(bound) - MAX_COM_SHIFT) < 1e-9
+    np.testing.assert_allclose(
+        bound, free * MAX_COM_SHIFT / np.linalg.norm(free), atol=2e-4
+    )
+    _, none, change = adjust_mass_properties(model, *args, adjust_com=False)
+    assert not none.any() and abs(change) < 0.002 * true.body_mass.sum()
+    kept, shift, _ = adjust_mass_properties(
+        _torso(scale=0.92), *args, adjust_mass=False, max_shift=0.05
+    )
+    assert (
+        abs(shift[0] - 0.03) < 0.01
+    )  # the mass error leaks into the horizontal moments
+    np.testing.assert_array_equal(kept.body_mass, _torso(scale=0.92).body_mass)
+
+
+def test_root_rotation_and_foot_slip() -> None:
+    """A world-z turn of the root is reported about z; a foot that drifts 4 cm
+    during a stance phase of the input slides by 4 cm, a constant offset does not."""
+    model = _torso()
+    before = np.tile(model.qpos0, (30, 1))
+    after = before.copy()
+    angle = 0.2
+    turn = np.array([np.cos(angle / 2), 0, 0, np.sin(angle / 2)])
+    mujoco.mju_mulQuat(after[0, 3:7], turn, before[0, 3:7])
+    after[:, 3:7] = after[0, 3:7]
+    np.testing.assert_allclose(
+        _root_rotation(model, before, after), [[0, 0, angle]] * 30, atol=1e-9
+    )
+    moved = before.copy()
+    moved[:, 0] += 0.01
+    moved[10:20, 1] += np.linspace(0, 0.04, 10)
+    stance = np.zeros(30, bool)
+    stance[5:25] = True
+    shift, slip = foot_slip(model, before, moved, "limb", stance=stance)
+    assert len(shift) == 20 and abs(shift.max() - np.hypot(0.01, 0.04)) < 1e-9
+    np.testing.assert_allclose(slip, [0.04], atol=1e-9)
 
 
 def _bump(frames: int, start: float, width: float) -> np.ndarray:
@@ -159,6 +214,7 @@ def test_feet_return_to_the_floor() -> None:
     assert s["force_after_N_rms"] < 0.2 * s["force_before_N_rms"]
     assert res.kinematics.qpos[:, 2].max() - stand[2] < 0.015
     assert res.mass_change == 0.0  # estimated contacts: the mass is kept
+    assert not res.com_offset.any()  # and the mass centre
 
 
 def test_residual_fraction_scales_the_root_residual() -> None:

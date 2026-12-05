@@ -23,9 +23,15 @@ neither contacts nor muscles supply. :func:`residual_reduction` follows OpenSim'
     res.model, res.kinematics  # adjusted model and motion for SO / CMC
     res.summary()  # residuals before and after, kinematic changes
 
-Without measured ground reactions the total mass is not identifiable: estimated
-contacts carry any weight, so a step-1 mass change would come from frames where they
-cannot (a foot above the floor). The mass is then kept unless ``adjust_mass=True``.
+Without measured ground reactions neither the total mass nor a mass centre is
+identifiable: estimated contacts carry any weight and any moment, so step 1 would
+absorb retargeting errors (an arm sweep, a foot above the floor) into the model. The
+mass and the mass centre are then kept unless ``adjust_mass=True`` /
+``adjust_com=True``, and a mass-centre shift is limited to ``max_com_shift``.
+
+RRA can turn the root and, with it, the stance feet. ``res.summary()`` reports the
+root rotation per world axis and, for ``config.feet``, how far the stance feet move
+and slide relative to the input motion.
 """
 
 from __future__ import annotations
@@ -48,6 +54,12 @@ from myosuite.biomechanics.static_optimization import (
 )
 
 
+# Default bound of the mass-centre shift [m]: about 5 % of a 0.6 m trunk, the order of
+# the disagreement between anthropometric tables for a trunk's mass centre. Larger
+# shifts mostly absorb kinematic errors, not anthropometry.
+MAX_COM_SHIFT = 0.03
+
+
 @dataclass(frozen=True)
 class ResidualReductionConfig:
     """Settings of both steps.
@@ -58,6 +70,12 @@ class ResidualReductionConfig:
             residual force; ``None`` does so only for measured ground reactions
             (``optimization.contact_forces=False``), since estimated contacts carry
             any weight.
+        adjust_com: Shift ``body``'s mass centre to remove the mean horizontal
+            residual moments; ``None`` does so only for measured ground reactions,
+            since estimated contacts carry any moment.
+        max_com_shift: Bound of the mass-centre shift's length [m].
+        feet: Bodies whose stance sliding and shift :meth:`ResidualReductionResult.summary`
+            reports; empty reports none.
         residual_fraction: Fraction of the root residuals kept while re-tracking.
         root_kp: Position gain of the root dofs [1/s^2]; lower gains let the root
             depart further from an inconsistent reference.
@@ -67,6 +85,9 @@ class ResidualReductionConfig:
 
     body: str = "torso"
     adjust_mass: bool | None = None
+    adjust_com: bool | None = None
+    max_com_shift: float = MAX_COM_SHIFT
+    feet: tuple[str, ...] = ()
     residual_fraction: float = 0.2
     root_kp: float = 100.0
     kp: float = 400.0
@@ -89,6 +110,11 @@ class ResidualReductionResult:
         residual_after: ``(T, 6)`` root residual of the adjusted motion and model.
         kinematics_change: ``(T, nv)`` adjusted minus input positions
             (``mj_differentiatePos``; free-joint rotation in the root frame).
+        root_rotation: ``(T, 3)`` rotation of the root from the input to the adjusted
+            motion, a rotation vector about the world axes [rad].
+        feet: Per foot of ``config.feet``, ``(shift, slip)`` [m]: the horizontal
+            distance of the foot from its input position over the stance frames, and
+            its largest change within one stance phase (:func:`foot_slip`).
         tracking: The re-tracking computed muscle control (``T - 1`` steps).
     """
 
@@ -99,6 +125,8 @@ class ResidualReductionResult:
     residual_before: np.ndarray
     residual_after: np.ndarray
     kinematics_change: np.ndarray
+    root_rotation: np.ndarray
+    feet: dict[str, tuple[np.ndarray, np.ndarray]]
     tracking: ComputedMuscleControlResult
 
     def summary(self) -> dict[str, float]:
@@ -118,6 +146,13 @@ class ResidualReductionResult:
         stats("root_deg", np.degrees(np.linalg.norm(change[:, root][:, 3:], axis=1)))
         joints = self.model.jnt_type[self.model.dof_jntid] != mujoco.mjtJoint.mjJNT_FREE
         stats("joint_deg", np.degrees(change[:, joints]))
+        for axis, column in zip("xyz", self.root_rotation.T, strict=True):
+            stats(f"root_rot_{axis}_deg", np.degrees(column))
+        out["com_shift_mm"] = 1e3 * float(np.linalg.norm(self.com_offset))
+        for name, (shift, slip) in self.feet.items():
+            out[f"{name}_shift_mm_rms"] = 1e3 * float(np.sqrt((shift**2).mean()))
+            out[f"{name}_shift_mm_max"] = 1e3 * float(shift.max(initial=0.0))
+            out[f"{name}_slip_mm_max"] = 1e3 * float(slip.max(initial=0.0))
         return out
 
 
@@ -180,14 +215,16 @@ def adjust_mass_properties(
     *,
     body: str = "torso",
     adjust_mass: bool = True,
+    adjust_com: bool = True,
+    max_shift: float = MAX_COM_SHIFT,
     iterations: int = 3,
 ) -> tuple[mujoco.MjModel, np.ndarray, float]:
     """OpenSim's RRA step 1: mass-centre shift and mass scale for zero mean residuals.
 
     A frame's root residual is its rows of ``M qacc + qfrc_bias - qfrc_passive -
     known_qfrc``. Gauss-Newton steps (finite-difference Jacobian) zero the mean
-    world-frame residual moments about the horizontal axes and, with
-    *adjust_mass*, the mean vertical residual force. Directions in which the mean
+    world-frame residual moments about the horizontal axes (with *adjust_com*) and,
+    with *adjust_mass*, the mean vertical residual force. Directions in which the mean
     changes by less than a tenth of its static, gravity-borne sensitivity (all that
     OpenSim's step uses) are left out: a mass centre's height, and everything for
     a body without support. The body keeps its inertia about its mass centre; all
@@ -200,7 +237,9 @@ def adjust_mass_properties(
         qacc: ``(T, nv)`` accelerations.
         known_qfrc: ``(T, nv)`` contact and external generalized forces, held fixed.
         body: Body whose mass centre is shifted.
-        adjust_mass: Also scale the masses.
+        adjust_mass: Scale the masses.
+        adjust_com: Shift the mass centre; its length is limited to *max_shift*.
+        max_shift: Bound of the mass-centre shift [m].
         iterations: Gauss-Newton steps.
 
     Returns:
@@ -212,6 +251,9 @@ def adjust_mass_properties(
     """
     (root, root_body), b = _root(model), model.body(body).id
     adjusted = copy.deepcopy(model)
+    active = np.array([adjust_com] * 3 + [adjust_mass])
+    if not active.any():
+        return adjusted, np.zeros(3), 0.0
     data = mujoco.MjData(adjusted)
     up = -model.opt.gravity / np.linalg.norm(model.opt.gravity)
     horizontal = np.linalg.svd(up[None])[2][1:]  # two unit vectors normal to up
@@ -226,27 +268,101 @@ def adjust_mass_properties(
             r = required_qfrc(adjusted, data, qacc[t]) - known_qfrc[t]
             total += _world(data, root_body, r[root])
         mean = total / len(qpos)
-        targets = horizontal @ mean[3:]
-        return np.r_[targets, up @ mean[:3]] if adjust_mass else targets
+        rows = [horizontal @ mean[3:]] if adjust_com else []
+        rows += [[up @ mean[:3]]] if adjust_mass else []
+        return np.concatenate(rows)
 
     # Static (gravity) sensitivities: of a moment to the shift, of the force to the scale.
     weight = np.linalg.norm(model.opt.gravity)
     scale = weight * np.r_[np.full(3, model.body_mass[b]), model.body_mass.sum()]
-    x, n = np.zeros(4), 4 if adjust_mass else 3
+    x, free = np.zeros(4), np.flatnonzero(active)
+    n = len(free)
     for _ in range(iterations):
         g = mean_residual(x)
         jac = np.empty((len(g), n))
-        for i in range(n):
+        for i, k in enumerate(free):
             step = np.zeros(4)
-            step[i] = 1e-3
-            jac[:, i] = (mean_residual(x + step) - g) / (1e-3 * scale[i])
+            step[k] = 1e-3
+            jac[:, i] = (mean_residual(x + step) - g) / (1e-3 * scale[k])
         # Leave out directions under a tenth of the static sensitivity: the vertical
         # shift, and anything without support (a falling body reveals no mass centre).
         u, s, vt = np.linalg.svd(jac, full_matrices=False)
         keep = s > 0.1
-        x[:n] -= vt[keep].T @ (u[:, keep].T @ g / s[keep]) / scale[:n]
+        x[free] -= vt[keep].T @ (u[:, keep].T @ g / s[keep]) / scale[free]
+        length = np.linalg.norm(x[:3])
+        if length > max_shift:
+            x[:3] *= max_shift / length
     _set_mass_properties(adjusted, model, b, x)
     return adjusted, x[:3].copy(), float(x[3] * model.body_mass.sum())
+
+
+def _root_rotation(
+    model: mujoco.MjModel, before: np.ndarray, after: np.ndarray
+) -> np.ndarray:
+    """``(T, 3)`` world-frame rotation vectors taking the root from *before* to *after*."""
+    adr = model.jnt_qposadr[
+        np.flatnonzero(model.jnt_type == mujoco.mjtJoint.mjJNT_FREE)[0]
+    ]
+    out, inverse, delta = np.empty((len(before), 3)), np.empty(4), np.empty(4)
+    for t in range(len(before)):
+        mujoco.mju_negQuat(inverse, before[t, adr + 3 : adr + 7])
+        mujoco.mju_mulQuat(delta, after[t, adr + 3 : adr + 7], inverse)
+        mujoco.mju_quat2Vel(out[t], delta, 1.0)
+    return out
+
+
+def foot_slip(
+    model: mujoco.MjModel,
+    before: np.ndarray,
+    after: np.ndarray,
+    body: str,
+    *,
+    stance: np.ndarray | None = None,
+    height_tol: float = 0.02,
+) -> tuple[np.ndarray, np.ndarray]:
+    """How far a stance foot moves and slides between two motions.
+
+    A foot is on the floor where its height in *before* is within *height_tol* of
+    its lowest height over the clip (or where *stance* says so). With ``d(t)`` the
+    horizontal offset of *body*'s origin between the motions:
+
+    * *shift* is ``|d(t)|`` over the stance frames, how far the foot is from where
+      the input has it;
+    * *slip* is, per stance phase, ``max |d(t) - d(t0)|`` from the phase's first frame,
+      the movement a planted foot gains (a rolling foot's own motion is in both).
+
+    Args:
+        model: Compiled model.
+        before: ``(T, nq)`` input positions.
+        after: ``(T, nq)`` adjusted positions.
+        body: Foot body name.
+        stance: Optional ``(T,)`` boolean stance mask.
+        height_tol: Stance height band above the lowest height [m].
+
+    Returns:
+        ``shift`` ``(n_stance_frames,)`` and ``slip`` ``(n_phases,)`` [m].
+    """
+    b, data = model.body(body).id, mujoco.MjData(model)
+    up = -model.opt.gravity / np.linalg.norm(model.opt.gravity)
+    pos = []
+    for qpos in (before, after):
+        out = np.empty((len(qpos), 3))
+        for t in range(len(qpos)):
+            data.qpos[:] = qpos[t]
+            mujoco.mj_kinematics(model, data)
+            out[t] = data.xpos[b]
+        pos.append(out)
+    height = pos[0] @ up
+    stance = height <= height.min() + height_tol if stance is None else stance
+    offset = pos[1] - pos[0]
+    offset -= np.outer(offset @ up, up)
+    shift = np.linalg.norm(offset[stance], axis=1)
+    edges = np.diff(np.r_[0, stance.astype(int), 0])
+    slip = [
+        np.linalg.norm(offset[a:z] - offset[a], axis=1).max()
+        for a, z in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1))
+    ]
+    return shift, np.array(slip)
 
 
 def residual_reduction(
@@ -278,11 +394,20 @@ def residual_reduction(
     before = static_optimization(
         model, q, v, a, external_qfrc=loads, config=cfg.optimization
     )
-    mass = cfg.adjust_mass
-    mass = not cfg.optimization.contact_forces if mass is None else mass
+    measured = not cfg.optimization.contact_forces
+    mass = measured if cfg.adjust_mass is None else cfg.adjust_mass
+    com = measured if cfg.adjust_com is None else cfg.adjust_com
     known = loads + before.contact_qfrc
     adjusted, offset, mass_change = adjust_mass_properties(
-        model, q, v, a, known, body=cfg.body, adjust_mass=mass
+        model,
+        q,
+        v,
+        a,
+        known,
+        body=cfg.body,
+        adjust_mass=mass,
+        adjust_com=com,
+        max_shift=cfg.max_com_shift,
     )
     kp = np.full(model.nv, cfg.kp)
     kp[_root(model)[0]] = cfg.root_kp
@@ -310,5 +435,7 @@ def residual_reduction(
         residual_before=root_residual(model, q, before.reserve),
         residual_after=root_residual(adjusted, qpos, after.reserve),
         kinematics_change=change,
+        root_rotation=_root_rotation(model, q, qpos),
+        feet={name: foot_slip(adjusted, q, qpos, name) for name in cfg.feet},
         tracking=tracking,
     )
