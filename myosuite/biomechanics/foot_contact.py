@@ -101,6 +101,7 @@ class FootContactResult:
             had off its coupling (joint equality), before the cleanup [rad or m].
         root_offset: Height added to the root [m].
         floor_height: Floor height used [m].
+        clearance: Height of each site above the floor at the sole [m].
     """
 
     qpos: np.ndarray
@@ -114,6 +115,7 @@ class FootContactResult:
     coupling_change: dict[str, float]
     root_offset: float
     floor_height: float
+    clearance: np.ndarray
 
     def stance_errors(self, cleaned: bool = True) -> dict[str, float]:
         """Sliding and floor errors of the sole sites during stance.
@@ -133,7 +135,9 @@ class FootContactResult:
             for start, stop in _runs(self.stance[:, s]):
                 xy = xpos[start:stop, s, :2]
                 slips.append(np.linalg.norm(xy - xy[0], axis=1).max())
-                heights.append(xpos[start:stop, s, 2] - self.floor_height)
+                heights.append(
+                    xpos[start:stop, s, 2] - self.clearance[s] - self.floor_height
+                )
         if not slips:
             return dict(slip_max=0.0, slip_mean=0.0, penetration=0.0, float=0.0)
         z = np.concatenate(heights)
@@ -151,13 +155,19 @@ def clean_foot_contact(
     dt: float,
     feet: Sequence[Sequence[str]],
     config: FootContactConfig | None = None,
+    contact: ArrayLike | None = None,
+    clearance: ArrayLike | None = None,
 ) -> FootContactResult:
     """Keep stance feet planted: no sliding, sinking or floating.
 
     Each foot is a list of sites on its sole surface, such as heel and toes
     (MyoLeg's ``r_heel_btm``; add them to the spec of models without them).
     Stance is detected per site, so a heel can lift while the toes push off;
-    a foot with all its sites in stance is flat.
+    a foot with all its sites in stance is flat. With *contact* (the mask of
+    :func:`~myosuite.biomechanics.retarget.refit_clip`, which the clip's source
+    provides) a site is in stance while its foot is in contact and the site
+    itself is below ``height_on``; without it, hysteresis detection on the clip
+    decides, for clips that come without a source.
 
     * Coupled joints are first put on their couplings (joint equalities), as
       ``solve_ik`` and inverse dynamics hold them (see ``coupling_change``).
@@ -176,14 +186,19 @@ def clean_foot_contact(
         dt: Frame interval [s].
         feet: Sole site names of each foot.
         config: Thresholds and IK settings (defaults if ``None``).
+        contact: Contact of each foot ``(T, len(feet))``, or ``None`` to detect it.
+        clearance: Height of each site (in the order of *feet*) above the floor
+            when its sole touches it [m]; the radius for a site at the centre of
+            a sphere or capsule end, whose height does not change as the foot
+            rolls. Zero by default.
 
     Returns:
         The cleaned positions, the stance of each site and the changes made.
 
     Raises:
         KeyError: If a site is not in the model.
-        ValueError: For an invalid clip, frame interval or site list, or feet
-            that share a joint.
+        ValueError: For an invalid clip, frame interval, contact mask or site
+            list, or feet that share a joint.
     """
     cfg = config or FootContactConfig()
     raw = np.array(qpos, dtype=float)
@@ -196,7 +211,13 @@ def clean_foot_contact(
         raise ValueError(f"qpos must be finite with shape (T >= 2, {model.nq}).")
     if not np.isfinite(dt) or dt <= 0:
         raise ValueError(f"dt must be finite and positive, got {dt}.")
+    given = None if contact is None else np.asarray(contact, dtype=bool)
+    if given is not None and given.shape != (len(raw), len(feet)):
+        raise ValueError(f"contact must have shape ({len(raw)}, {len(feet)}).")
     names = [name for foot in feet for name in foot]
+    lift = np.zeros(len(names)) if clearance is None else np.asarray(clearance, float)
+    if lift.shape != (len(names),) or not np.isfinite(lift).all():
+        raise ValueError(f"clearance must be finite with shape ({len(names)},).")
     if not names or len(set(names)) != len(names) or any(not f for f in feet):
         raise ValueError("feet must hold nonempty lists of distinct site names.")
     site_ids = [mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, n) for n in names]
@@ -221,8 +242,11 @@ def clean_foot_contact(
     root_z = [model.jnt_qposadr[j] + 2 for j in sorted(set().union(*roots))]
 
     def detect() -> np.ndarray:
-        height = clip_xpos[..., 2] - cfg.floor_height
-        return _detect(height, velocity, foot_of, cfg, shortest)
+        height = clip_xpos[..., 2] - lift - cfg.floor_height
+        if given is None:
+            return _detect(height, velocity, foot_of, cfg, shortest)
+        low = given[:, foot_of] & (height < cfg.height_on)
+        return _prune(low, foot_of, shortest)
 
     def lower_to(level: float) -> float:
         q[:, root_z] += cfg.floor_height - level
@@ -232,10 +256,10 @@ def clean_foot_contact(
     offset = 0.0
     if cfg.align_floor and root_z:
         # The lowest sole site finds the ground; the stance sites set its height.
-        offset = lower_to(float(np.median(clip_xpos[..., 2].min(axis=1))))
+        offset = lower_to(float(np.median((clip_xpos[..., 2] - lift).min(axis=1))))
         stance = detect()
         if stance.any():
-            offset += lower_to(float(np.median(clip_xpos[..., 2][stance])))
+            offset += lower_to(float(np.median((clip_xpos[..., 2] - lift)[stance])))
     stance = detect()
 
     # Pin each site where it touches down and solve the stance legs frame by frame.
@@ -245,16 +269,24 @@ def clean_foot_contact(
 
     def solve(t: int, sites: np.ndarray, seed: np.ndarray) -> np.ndarray:
         moving = sorted(set(foot_of[sites]))
-        return solve_ik(
-            model,
-            {names[s]: pins[t, s] for s in np.flatnonzero(sites)},
-            joints=[model.joint(j).name for f in moving for j in chains[f]],
-            qpos=seed,
-            strict=False,
-            retry=False,
-            tol=cfg.tol,
-            max_iters=cfg.max_iters,
+        joints = [model.joint(j).name for f in moving for j in chains[f]]
+        targets = {names[s]: pins[t, s] for s in np.flatnonzero(sites)}
+
+        def ik(qpos: np.ndarray) -> np.ndarray:
+            return solve_ik(model, targets, joints=joints, qpos=qpos, strict=False,
+                            retry=False, tol=cfg.tol, max_iters=cfg.max_iters)  # fmt: skip
+
+        pose = ik(seed)
+        # A site that is not pinned must not sink: hold it on the floor where it is.
+        xpos = _site_positions(model, pose[None], site_ids)[0]
+        sunk = (
+            np.isin(foot_of, moving) & ~sites & (xpos[:, 2] < lift + cfg.floor_height)
         )
+        if sunk.any():
+            for s in np.flatnonzero(sunk):
+                targets[names[s]] = np.r_[xpos[s, :2], lift[s] + cfg.floor_height]
+            pose = ik(pose)
+        return pose
 
     for t in range(len(q)):
         before = stance[t - 1] if t else np.zeros_like(stance[t])
@@ -270,7 +302,7 @@ def clean_foot_contact(
         # then where it lies once lowered onto the floor.
         touch = clip_xpos[t].copy()
         planted = landing & np.isin(foot_of, foot_of[keep])
-        floor = np.full(len(site_ids), cfg.floor_height)
+        floor = cfg.floor_height + lift
         probe = seed
         for held in (keep, keep | planted) if planted.any() else ():
             probe = solve(t, held, probe)
@@ -310,7 +342,128 @@ def clean_foot_contact(
         coupling_change=coupling_change,
         root_offset=offset,
         floor_height=cfg.floor_height,
+        clearance=lift,
     )
+
+
+@dataclass(frozen=True)
+class SoleModel:
+    """A model with sole sites placed on the collision geoms of the feet.
+
+    Attributes:
+        model: The model with the sole sites added; its ``qpos`` layout is the
+            original's.
+        feet: Names of the sole sites of each foot, for
+            :func:`clean_foot_contact`.
+        clearance: Height of every site above the floor at the sole [m]
+            (``clean_foot_contact``'s *clearance*): the radius where the site
+            is the centre of a sphere or capsule end.
+    """
+
+    model: mujoco.MjModel
+    feet: tuple[tuple[str, ...], ...]
+    clearance: tuple[float, ...]
+
+    @classmethod
+    def from_spec(
+        cls,
+        spec: mujoco.MjSpec,
+        feet: Sequence[Sequence[str]],
+        count: int = 8,
+        band: float = 0.02,
+    ) -> SoleModel:
+        """Add *count* sole sites per foot, taken from its collision geoms.
+
+        The candidates are the lowest points of each collision geom of the
+        foot's bodies at ``qpos0``, where the feet stand flat: the centres
+        of spheres and capsule ends, whose height does not change as the foot
+        rolls. Without any, the lowest points of ellipsoids, box corners and
+        mesh vertices. Only those within *band* of the lowest count. Of those, the *count* points farthest apart on the
+        floor plane become sites, as the extremes of heel and toes.
+
+        Args:
+            spec: Spec of the model; it is not modified.
+            feet: Body names of each foot (e.g. ``calcn`` and ``toes``).
+            count: Sites per foot.
+            band: Height range above the lowest point that counts as sole [m].
+
+        Returns:
+            The compiled model with the sites and their names.
+
+        Raises:
+            ValueError: If a foot has no collision geom of a supported type.
+        """
+        model = spec.compile()
+        data = mujoco.MjData(model)
+        data.qpos[:] = model.qpos0
+        mujoco.mj_kinematics(model, data)
+        spec = spec.copy()
+        names: list[tuple[str, ...]] = []
+        clearance: list[float] = []
+        for f, bodies in enumerate(feet):
+            ids = {model.body(b).id for b in bodies}
+            found = [
+                (int(model.geom_bodyid[g]), point, radius)
+                for g in range(model.ngeom)
+                if model.geom_bodyid[g] in ids
+                and (model.geom_contype[g] or model.geom_conaffinity[g])
+                for point, radius in _sole_points(model, data, g)
+            ]
+            if not found:
+                raise ValueError(f"The bodies {tuple(bodies)} have no sole geoms.")
+            if any(r > 0 for _, _, r in found):  # a rolling foot keeps these heights
+                found = [f for f in found if f[2] > 0]
+            world = np.array([p for _, p, _ in found])
+            low = world[:, 2] - [r for _, _, r in found]
+            keep = np.flatnonzero(low <= low.min() + band)
+            foot = []
+            for k, i in enumerate(keep[_spread(world[keep, :2], count)]):
+                body, point, radius = found[i]
+                local = data.xmat[body].reshape(3, 3).T @ (point - data.xpos[body])
+                foot.append(f"sole_{f}_{k}")
+                clearance.append(radius)
+                spec.body(model.body(body).name).add_site(name=foot[-1], pos=local)
+            names.append(tuple(foot))
+        return cls(spec.compile(), tuple(names), tuple(clearance))
+
+
+def _sole_points(
+    model: mujoco.MjModel, data: mujoco.MjData, geom: int
+) -> list[tuple[np.ndarray, float]]:
+    """``(world point, its height above the sole)`` of the extremes of geom *geom*."""
+    kind = int(model.geom_type[geom])
+    size, center = model.geom_size[geom], data.geom_xpos[geom]
+    rot = data.geom_xmat[geom].reshape(3, 3)
+    if kind == int(mujoco.mjtGeom.mjGEOM_SPHERE):
+        return [(center, float(size[0]))]
+    if kind == int(mujoco.mjtGeom.mjGEOM_CAPSULE):
+        ends = center + np.outer([-1.0, 1.0], size[1] * rot[:, 2])
+        return [(end, float(size[0])) for end in ends]
+    if kind == int(mujoco.mjtGeom.mjGEOM_ELLIPSOID):
+        up = rot.T[:, 2]
+        return [(center - rot @ (size**2 * up / np.linalg.norm(size * up)), 0.0)]
+    if kind == int(mujoco.mjtGeom.mjGEOM_MESH):
+        mesh = int(model.geom_dataid[geom])
+        start, count = model.mesh_vertadr[mesh], model.mesh_vertnum[mesh]
+        world = center + model.mesh_vert[start : start + count] @ rot.T
+        return [(p, 0.0) for p in world[world[:, 2] <= world[:, 2].min() + 1e-3]]
+    if kind in (int(mujoco.mjtGeom.mjGEOM_BOX), int(mujoco.mjtGeom.mjGEOM_CYLINDER)):
+        half = size if kind == int(mujoco.mjtGeom.mjGEOM_BOX) else size[[0, 0, 1]]
+        corners = np.array(np.meshgrid(*[[-1, 1]] * 3)).reshape(3, -1).T * half
+        world = center + corners @ rot.T
+        return [(p, 0.0) for p in world[world[:, 2] <= world[:, 2].min() + 1e-6]]
+    return []
+
+
+def _spread(points: np.ndarray, count: int) -> list[int]:
+    """Indices of up to *count* points far apart (farthest-point sampling)."""
+    first = int(np.argmax(np.linalg.norm(points - points.mean(axis=0), axis=1)))
+    chosen = [first]
+    gap = np.linalg.norm(points - points[first], axis=1)
+    while len(chosen) < min(count, len(points)) and gap.max() > 1e-9:
+        chosen.append(int(np.argmax(gap)))
+        gap = np.minimum(gap, np.linalg.norm(points - points[chosen[-1]], axis=1))
+    return chosen
 
 
 def _chain(
@@ -400,6 +553,12 @@ def _detect(
                 on = on and velocity[t, s, 2] < 0.25 * cfg.speed_on  # not rising
                 lowest = height[t, s]
             stance[t, s] = on
+    return _prune(stance, foot_of, shortest)
+
+
+def _prune(stance: np.ndarray, foot_of: np.ndarray, shortest: int) -> np.ndarray:
+    """Drop runs shorter than *shortest*, and touchdowns right after a lift-off."""
+    stance = stance.copy()
     for f in np.unique(foot_of):
         sites = foot_of == f
         # A foot that lifted off swings for at least `shortest` frames.
@@ -430,4 +589,9 @@ def _blend(values: np.ndarray, half: int) -> np.ndarray:
     return convolve1d(values, kernel / kernel.sum(), axis=0, mode="nearest")
 
 
-__all__ = ["FootContactConfig", "FootContactResult", "clean_foot_contact"]
+__all__ = [
+    "FootContactConfig",
+    "FootContactResult",
+    "SoleModel",
+    "clean_foot_contact",
+]

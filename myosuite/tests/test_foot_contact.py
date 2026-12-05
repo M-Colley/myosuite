@@ -12,6 +12,7 @@ import pytest
 
 from myosuite.biomechanics.foot_contact import (
     FootContactConfig,
+    SoleModel,
     _detect,
     clean_foot_contact,
 )
@@ -222,3 +223,55 @@ def test_invalid_inputs() -> None:
         clean_foot_contact(model, clip[:1], 0.01, FEET)
     with pytest.raises(ValueError):
         FootContactConfig(speed_on=0.5, speed_off=0.4)
+
+
+def test_given_contact_replaces_the_detection(walk: dict) -> None:
+    model, clip = walk["model"], walk["clip"]
+    contact = np.zeros((len(clip), 2), bool)
+    contact[:, 0] = True  # the left foot only
+    result = clean_foot_contact(model, clip, 1 / RATE, FEET, contact=contact)
+    left = [result.sites.index(n) for n in FEET[0]]
+    assert not result.stance[:, 3:].any() and result.stance[:, left].all()
+    assert result.stance_errors()["slip_max"] < 3e-3
+    with pytest.raises(ValueError, match="contact must have shape"):
+        clean_foot_contact(model, clip, 1 / RATE, FEET, contact=contact[:, :1])
+
+
+def test_clearance_lifts_the_pins(walk: dict) -> None:
+    clearance = np.full(6, 0.01)
+    result = clean_foot_contact(
+        walk["model"], walk["clip"], 1 / RATE, FEET, clearance=clearance
+    )
+    assert np.abs(result.site_xpos[..., 2][_settled(result)] - 0.01).max() < 1.5e-3
+    assert result.stance_errors()["penetration"] < 2e-3
+    with pytest.raises(ValueError, match="clearance must be"):
+        clean_foot_contact(walk["model"], walk["clip"], 1 / RATE, FEET, clearance=[0])
+
+
+_CAPSULES = """<mujoco><worldbody>
+<body name="foot_l" pos="0 .1 .1"><freejoint/>
+  <geom type="capsule" fromto="-.05 0 0 .15 0 0" size=".02"/>
+  <geom type="box" size=".1 .03 .02" pos=".05 0 -.01" contype="0" conaffinity="0"/>
+</body>
+<body name="foot_r" pos="0 -.1 .1"><freejoint/>
+  <geom type="box" size=".1 .03 .02"/>
+</body></worldbody></mujoco>"""
+
+
+def test_sole_sites_come_from_the_collision_geoms() -> None:
+    spec = mujoco.MjSpec.from_string(_CAPSULES)
+    soles = SoleModel.from_spec(spec, [["foot_l"], ["foot_r"]])
+    assert spec.compile().nsite == 0  # the spec is not modified
+    model = soles.model
+    assert model.nq == spec.compile().nq
+    data = mujoco.MjData(model)
+    mujoco.mj_kinematics(model, data)
+    # A capsule gives its end centres, at the radius; a box its four lowest corners.
+    left, right = (
+        [data.site_xpos[model.site(n).id] for n in foot] for foot in soles.feet
+    )
+    np.testing.assert_allclose(sorted(p[0] for p in left), [-0.05, 0.15], atol=1e-12)
+    assert len(right) == 4 and np.allclose([p[2] for p in right], 0.08)
+    np.testing.assert_allclose(soles.clearance, [0.02] * 2 + [0.0] * 4)
+    with pytest.raises(ValueError, match="no sole geoms"):
+        SoleModel.from_spec(spec, [["foot_l"], ["world"]])
