@@ -35,13 +35,18 @@ import os
 import sys
 import tempfile
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Protocol
 
 import mujoco
 import numpy as np
 
+from myosuite.biomechanics.foot_contact import (
+    FootContactConfig,
+    SoleModel,
+    clean_foot_contact,
+)
 from myosuite.core.retargeting import _geom_bottom as _geom_lowest_z
 from myosuite.physics.joint_coupling import JointCouplings, project_joint_couplings
 
@@ -979,6 +984,33 @@ def _ground_clip(
     return qpos_out, targets_out, dz
 
 
+def _clean_feet(
+    soles: SoleModel,
+    config: FootContactConfig | None,
+    targets: ClipTargets,
+    qpos: np.ndarray,
+) -> tuple[np.ndarray, ClipTargets, dict[str, Any]]:
+    """Pin the stance feet of a fit on the source's contact mask; metadata of the change."""
+    res = clean_foot_contact(
+        soles.model,
+        qpos,
+        1.0 / targets.frequency,
+        soles.feet,
+        config or FootContactConfig(align_floor=False),
+        contact=targets.contact,
+        clearance=soles.clearance,
+    )
+    pos = targets.pos.copy()
+    pos[..., 2] += res.root_offset
+    meta = {
+        "slip_max_m": [res.stance_errors(False)["slip_max"], res.stance_errors()["slip_max"]],
+        "root_offset_m": res.root_offset,
+        "joint_change_max": max(res.joint_change.values(), default=0.0),
+        "stance_fraction": float(res.stance.mean()),
+    }  # fmt: skip
+    return res.qpos, replace(targets, pos=pos), meta
+
+
 def _knee_flexion_meta(
     knee_flexion: dict[str, np.ndarray],
 ) -> dict[str, dict[str, float]]:
@@ -1297,6 +1329,8 @@ def refit_clip(
     ik: LandmarkIK | None = None,
     model_fingerprint: str | None = None,
     source_path: str | Path | None = None,
+    foot_soles: SoleModel | None = None,
+    foot_config: FootContactConfig | None = None,
 ) -> tuple[np.ndarray, float, dict[str, Any]]:
     """Fit one clip onto the model and validate it.
 
@@ -1313,6 +1347,12 @@ def refit_clip(
         model_fingerprint: The body's :func:`kinematic_fingerprint` (metadata).
         source_path: Optional file path hashed for ``source_sha256`` when *src* is an
             in-memory sub-clip dictionary.
+        foot_soles: Opt-in (default off): a :class:`~.foot_contact.SoleModel` of
+            *model* (sole sites taken from its collision geoms). After the
+            source's grounding, :func:`~.foot_contact.clean_foot_contact` pins
+            the stance feet, with the source's contact mask as the stance.
+        foot_config: Its settings. By default the floor alignment is off, since
+            the source has grounded the clip.
 
     Returns:
         ``(qpos, frequency, meta)``; ``meta`` holds the source, its hash, the model
@@ -1329,6 +1369,10 @@ def refit_clip(
         targets.pos, targets.quat, targets.seed, targets.posture, targets.quat_mask
     )
     qpos, targets, extra = source.finish(ik, targets, qpos)
+    if foot_soles is not None:
+        qpos, targets, extra["foot_contact"] = _clean_feet(
+            foot_soles, foot_config, targets, qpos
+        )
     seconds = time.perf_counter() - t0
     metrics = validate_refit(ik, targets, qpos, thresholds)
     meta = {

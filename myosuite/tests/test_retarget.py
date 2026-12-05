@@ -447,3 +447,40 @@ def test_stamping_keeps_qpos(model, walk, tmp_path) -> None:
     other = _other_version()
     with pytest.raises(ValueError, match=f"not on the installed myofullbody {other}"):
         rt.stamp_fingerprint(path, "myofullbody", other, fp)
+
+
+class _Source:
+    """A source whose targets are a clip's own, with both feet in contact."""
+
+    name = "test"
+
+    def __init__(self, model, qpos):
+        self.targets_ = _targets(model, qpos)
+        self.targets_.contact[:] = True
+
+    def targets(self, path, model, lmap):
+        return self.targets_
+
+    def finish(self, ik, targets, qpos):
+        return qpos, targets, {}
+
+
+def test_foot_cleanup_is_an_opt_in_step(model, walk, tmp_path) -> None:
+    from myosuite.biomechanics.foot_contact import SoleModel
+
+    src = tmp_path / "clip.npz"
+    src.write_bytes(b"clip")
+    grounded = walk.copy()
+    grounded[:, 2] -= np.nanmin(rt._foot_kinematics(model, LMAP, walk)[0])
+    source = _Source(model, grounded)
+    soles = SoleModel.from_spec(model_cfg("myofullbody").build_spec(True), LMAP.feet)
+    ik = rt.LandmarkIK(model, LMAP, rt.RefitConfig(smooth_weight=0.0))
+    args = (src, model, "myofullbody", "0", LMAP, source)
+    kw = dict(ik=ik, source_path=src)
+    q0, _, off = rt.refit_clip(*args, **kw)
+    assert "foot_contact" not in off
+    q1, _, on = rt.refit_clip(*args, **kw, foot_soles=soles)
+    meta = on["foot_contact"]
+    assert q1.shape == q0.shape and meta["stance_fraction"] > 0
+    assert meta["slip_max_m"][1] <= meta["slip_max_m"][0] + 1e-9
+    assert on["metrics"]["coupling_residual"] == 0.0
