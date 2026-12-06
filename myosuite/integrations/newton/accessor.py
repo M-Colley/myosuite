@@ -89,7 +89,22 @@ def resolve_env_xml(
         ),
         "max_episode_steps": spec.max_episode_steps,
     }
-    recipe = kwargs.get("model_recipe")
+    task_cfg = kwargs.get("task_config", defaults.get("task_config"))
+    if task_cfg is not None:
+        from myosuite.envs.modular_env import _build_model_from_task_model
+
+        base_dir = workdir or (Path(tempfile.gettempdir()) / "myosuite_newton_xml")
+        base_dir.mkdir(parents=True, exist_ok=True)
+        slug = re.sub(r"[^\w.-]", "_", str(env_id_or_xml))
+        _mj_model, mj_spec = _build_model_from_task_model(task_cfg.model)
+        if callable(task_cfg.scene):
+            mj_spec = task_cfg.scene(mj_spec)
+        out_path = base_dir / f"{slug}.xml"
+        out_path.write_text(mj_spec.to_xml(), encoding="utf-8")
+        meta["frame_skip"] = int(task_cfg.backend.n_substeps)
+        meta["normalize_act"] = False
+        return out_path, meta
+    recipe = kwargs.get("model_recipe", defaults.get("model_recipe"))
     if recipe is not None:
         base_dir = workdir or (Path(tempfile.gettempdir()) / "myosuite_newton_xml")
         base_dir.mkdir(parents=True, exist_ok=True)
@@ -104,7 +119,8 @@ def resolve_env_xml(
         raise ValueError(
             f"{env_id_or_xml!r} applies edit_fn to model_path and cannot be exported statically."
         )
-    return Path(resolve_model_xml_path(kwargs["model_path"])), meta
+    model_path = kwargs.get("model_path", defaults.get("model_path"))
+    return Path(resolve_model_xml_path(model_path)), meta
 
 
 @dataclass(frozen=True)
