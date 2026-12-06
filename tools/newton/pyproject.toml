@@ -21,9 +21,11 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest"]
+plot = ["matplotlib>=3.8"]
 
 [project.scripts]
 myosuite-newton-benchmark = "myosuite_newton.benchmark:main"
+myosuite-newton-showcase = "myosuite_newton.showcase:main"
 
 [tool.setuptools.packages.find]
 include = ["myosuite_newton*"]

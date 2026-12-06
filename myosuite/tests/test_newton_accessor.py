@@ -17,6 +17,8 @@ import pytest
 
 from myosuite.terms.base_obs import joint_pos_obs, joint_vel_obs, muscle_act_obs
 
+pytestmark = pytest.mark.tier2
+
 
 def _require_newton():
     if os.environ.get("MYOSUITE_REQUIRE_NEWTON") == "1":
@@ -42,7 +44,12 @@ def test_newton_package_import_skips_heavy_dependencies() -> None:
 
 
 @pytest.mark.parametrize(
-    "env_id", ["myoElbowPose1D6MRandom-v0", "myoHandPoseRandom-v0"]
+    "env_id",
+    [
+        "myoElbowPose1D6MRandom-v0",
+        "myoHandPoseRandom-v0",
+        "myoLegDirectionalForward-v0",
+    ],
 )
 def test_newton_index_mapping_and_accessor_pure_terms(env_id: str) -> None:
     newton, _wp, device = _require_newton()
