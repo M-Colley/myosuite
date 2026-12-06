@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myosuite-newton"
+version = "0.1.0"
+description = "Isolated Newton SolverMuJoCo shared-cfg runner, RSL-RL adapter, and parity/throughput benchmark suite for MyoSuite"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+    "numpy>=1.26",
+    "mujoco>=4.0.1",
+    "mujoco-warp>=4.0.1",
+    "warp-lang>=1.19.0",
+    "newton>=1.8.0",
+    "torch>=2.7.0",
+    "mjlab>=1.6.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+myosuite-newton-benchmark = "myosuite_newton.benchmark:main"
+
+[tool.setuptools.packages.find]
+include = ["myosuite_newton*"]
