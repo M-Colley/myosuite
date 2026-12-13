@@ -312,11 +312,12 @@ class MyoGymnasiumEnv(gym.Env):
         """Reject constructor kwargs the env would ignore (replaced or unsupported)."""
         reject_removed_kwargs(cls, kwargs)
         if not cls.supports_scales and any(
-            kwargs.get(name) is not None for name in ("scales", "total_mass")
+            kwargs.get(name) is not None
+            for name in ("scales", "total_mass", "strength")
         ):
             raise NotImplementedError(
                 f"{cls.__name__} does not build its model for a subject; it takes "
-                "no scales or total_mass."
+                "no scales, total_mass, or strength."
             )
         return super().__new__(cls)
 

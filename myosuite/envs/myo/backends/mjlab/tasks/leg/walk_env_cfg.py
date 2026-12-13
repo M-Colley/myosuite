@@ -23,6 +23,7 @@ from mjlab.managers.termination_manager import TerminationTermCfg
 from mjlab.scene import SceneCfg
 from mjlab.sim import SimulationCfg
 
+from myosuite.core.body_scaling import scaled_min_height
 from myosuite.envs.gymnasium_env import check_obs_keys
 from myosuite.envs.myo.backends.mjlab.tasks import cpu_reference as ref
 from myosuite.envs.myo.backends.mjlab.tasks import mdp
@@ -52,6 +53,19 @@ def walk_params(
     target_rot = kw.get("target_rot")
     if target_rot is None:  # CPU: the root orientation of keyframe 0
         target_rot = info.key_qpos[0][3:7]
+    min_height = float(kw.get("min_height", 0.8))
+    if kw.get("scales") is not None and kw.get("scale_min_height", True):
+        nominal_kwargs = {
+            k: v
+            for k, v in kw.items()
+            if k not in ("scales", "total_mass", "strength", "scale_min_height")
+        }
+        nominal_info = ref.compiled_info(
+            ref.CpuTaskSpec(task.env_id, nominal_kwargs, task.max_episode_steps)
+        )
+        min_height = scaled_min_height(
+            nominal_info.standing_com_z, info.standing_com_z, min_height
+        )
     return walk_mdp.WalkParams(
         hip_flex_indices=(
             _qpos_index(info, "hip_flexion_l"),
@@ -71,7 +85,7 @@ def walk_params(
             float(kw.get("target_x_vel", 0.0)),
             float(kw.get("target_y_vel", 1.2)),
         ),
-        min_height=float(kw.get("min_height", 0.8)),
+        min_height=min_height,
         max_rot=float(kw.get("max_rot", 0.8)),
         hip_period=int(kw.get("hip_period", 100)),
         knee_margin=_KNEE_MARGIN if kw.get("terrain") else None,

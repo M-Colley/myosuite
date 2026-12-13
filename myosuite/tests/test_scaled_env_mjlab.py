@@ -104,3 +104,30 @@ def test_subject_kwargs_pass_through_make_env() -> None:
 def test_twins_without_a_subject_model_refuse_scales(env_id: str) -> None:
     with pytest.raises(NotImplementedError, match="subject"):
         make_env(env_id, backend="mjlab", device="cpu", scales=SCALES)
+    with pytest.raises(NotImplementedError, match="subject"):
+        make_env(env_id, backend="mjlab", device="cpu", strength=1.2)
+
+
+def test_twin_matches_cpu_strength_and_proportional_min_height() -> None:
+    subject = {"scales": 0.82, "total_mass": 50.0, "strength": "mass-proportional"}
+    cpu = make_env(ENV_ID, **subject)
+    try:
+        cfg = rebuild_twin_cfg(ENV_ID, task_kwargs=subject)
+        entity = cfg.scene.entities["robot"].spec_fn().compile()
+        for field in (
+            "body_pos",
+            "body_mass",
+            "actuator_lengthrange",
+            "actuator_gainprm",
+            "actuator_biasprm",
+        ):
+            np.testing.assert_array_equal(
+                getattr(entity, field),
+                getattr(cpu.unwrapped.model, field),
+                err_msg=field,
+            )
+        walk = cfg.terminations["fallen"].params["walk"]
+        assert walk.min_height == pytest.approx(cpu.unwrapped.min_height, abs=1e-12)
+        assert walk.min_height < 0.8
+    finally:
+        cpu.close()

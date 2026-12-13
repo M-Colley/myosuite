@@ -37,7 +37,7 @@ _ENV_REGISTRY: dict[str, dict[str, Any]] = {}
 _REGISTERED_BY: dict[str, str] = {}
 # Task kwargs that build a subject's model (myosuite.core.body_scaling); the only
 # ones the mjlab backend forwards to a twin.
-_SUBJECT_KWARGS = ("scales", "total_mass")
+_SUBJECT_KWARGS = ("scales", "total_mass", "strength", "scale_min_height")
 # MJX twins of register_task(..., backends={"mjx"}): env_id -> (task_config, overrides)
 _MJX_TASKS: dict[str, tuple[TaskConfig, dict[str, Any]]] = {}
 _MJ_INSTABILITY_WRAPPER_ENTRY_POINT = (
@@ -495,10 +495,10 @@ def _make_cpu(config: EnvConfig, overrides: dict[str, Any]) -> Any:
 def _make_mjx(config: EnvConfig, overrides: dict[str, Any]) -> Any:
     if any(
         {**config.task_kwargs, **overrides}.get(name) is not None
-        for name in _SUBJECT_KWARGS
+        for name in ("scales", "total_mass", "strength")
     ):
         raise NotImplementedError(
-            "scales and total_mass build a subject on the cpu and mjlab backends only."
+            "scales, total_mass, and strength build a subject on the cpu and mjlab backends only."
         )
     feature_options = mjx_feature_overrides(config.features)
     if feature_options is None:
@@ -566,7 +566,8 @@ def _make_mjlab(config: EnvConfig, overrides: dict[str, Any]) -> Any:
     ):
         raise NotImplementedError(
             "EnvConfig.task_kwargs are CPU env constructor kwargs; the mjlab twin reads "
-            "them from the registration (only scales and total_mass pass through)."
+            "them from the registration (only scales, total_mass, strength, and "
+            "scale_min_height pass through)."
         )
     if config.num_envs is not None:
         options["num_envs"] = config.num_envs

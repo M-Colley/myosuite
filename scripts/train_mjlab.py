@@ -6,8 +6,16 @@ Muscle-command features (the ``EnvConfig.features`` of ``make_env``) are added w
     python scripts/train_mjlab.py myoElbowPose1D6MRandom-v0 --env.scene.num-envs 1024 \
         --feature fatigue --feature 'motor-noise={"constant_std": 0.05}'
 
+Subject body scaling and muscle strength (for subject-enabled tasks such as
+``myoLegWalk-v0``) are passed with ``--scales``, ``--total-mass``, and ``--strength``::
+
+    python scripts/train_mjlab.py myoLegWalk-v0 --env.scene.num-envs 2048 \
+        --scales 0.82 --total-mass 50 --strength mass-proportional
+
 Names: ``motor-noise``, ``fatigue``, ``sarcopenia``, ``reafferentation`` (see
-``myosuite.utils.feature_cli``). Evaluate the checkpoint with the same ``--feature`` flags.
+``myosuite.utils.feature_cli`` and ``myosuite.utils.subject_cli``). Subject runs
+automatically write ``manifest.json`` so ``scripts/eval_mjlab_policy.py`` reloads the
+same body and verifies ``model_digest``. Evaluate with matching ``--feature`` flags.
 """
 
 import copy
@@ -34,8 +42,10 @@ from mjlab.utils.torch import configure_torch_backends
 from mjlab.utils.wandb import add_wandb_tags
 from mjlab.utils.wrappers import VideoRecorder
 
+from myosuite.utils.checkpoint_manifest import write_manifest
 from myosuite.utils.checkpoint_utils import resume_checkpoint
 from myosuite.utils.feature_cli import parse_feature_args
+from myosuite.utils.subject_cli import format_subject_summary, parse_subject_args
 
 
 @dataclass(frozen=True)
@@ -69,14 +79,20 @@ class TrainConfig:
     gpu_ids: list[int] | Literal["all"] | None = field(default_factory=lambda: [0])
 
     @staticmethod
-    def from_task(task_id: str, features=()) -> "TrainConfig":
-        """The task's default config; *features* (wrapper specs) rebuild the twin with them."""
-        if features:
+    def from_task(
+        task_id: str,
+        features=(),
+        subject_kwargs: dict[str, object] | None = None,
+    ) -> "TrainConfig":
+        """The task's default config; *features* and *subject_kwargs* rebuild the twin."""
+        if features or subject_kwargs:
             from myosuite.envs.myo.backends.mjlab.tasks.registration import (
                 rebuild_twin_cfg,
             )
 
-            env_cfg = rebuild_twin_cfg(task_id, features)
+            env_cfg = rebuild_twin_cfg(
+                task_id, features, task_kwargs=subject_kwargs or None
+            )
         else:
             env_cfg = load_env_cfg(task_id)
         agent_cfg = load_rl_cfg(task_id)
@@ -205,7 +221,24 @@ def stop_on_success(
     logger.log = log_and_check
 
 
-def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
+def _manifest_subject_args(
+    subject_kwargs: dict[str, object] | None,
+) -> dict[str, object]:
+    if not subject_kwargs:
+        return {}
+    return {
+        k: subject_kwargs[k]
+        for k in ("scales", "total_mass", "strength")
+        if subject_kwargs.get(k) is not None
+    }
+
+
+def run_train(
+    task_id: str,
+    cfg: TrainConfig,
+    log_dir: Path,
+    subject_kwargs: dict[str, object] | None = None,
+) -> None:
     # Multi-GPU workers run this in fresh processes that skip main().
     import myosuite.envs.myo.backends.mjlab  # noqa: F401  (registers the twins)
 
@@ -348,9 +381,13 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
         runner.load(str(resume_path))
 
     # Only write config files from rank 0 to avoid race conditions.
+    manifest_subject = _manifest_subject_args(subject_kwargs)
     if rank == 0:
         dump_yaml(log_dir / "params" / "env.yaml", env_cfg)
         dump_yaml(log_dir / "params" / "agent.yaml", agent_cfg)
+        if manifest_subject:
+            print(f"[INFO] Subject: {format_subject_summary(subject_kwargs or {})}")
+            write_manifest(log_dir, task_id, **manifest_subject)
 
     if cfg.stop_on_success:
         if getattr(runner, "is_distributed", False):
@@ -370,11 +407,18 @@ def run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
     except SuccessReached:
         runner.logger.stop_logging_writer()
 
+    if rank == 0 and manifest_subject:
+        write_manifest(log_dir, task_id, **manifest_subject)
+
     env.close()
 
 
-def launch_training(task_id: str, args: TrainConfig | None = None):
-    args = args or TrainConfig.from_task(task_id)
+def launch_training(
+    task_id: str,
+    args: TrainConfig | None = None,
+    subject_kwargs: dict[str, object] | None = None,
+):
+    args = args or TrainConfig.from_task(task_id, subject_kwargs=subject_kwargs)
 
     # Create log directory once before launching workers.
     log_root_path = Path("logs") / "rsl_rl" / args.agent.experiment_name
@@ -399,7 +443,7 @@ def launch_training(task_id: str, args: TrainConfig | None = None):
 
     if num_gpus <= 1:
         # CPU or single GPU: run directly without torchrunx.
-        run_train(task_id, args, log_dir)
+        run_train(task_id, args, log_dir, subject_kwargs=subject_kwargs)
     else:
         # Multi-GPU: use torchrunx.
         import torchrunx
@@ -423,7 +467,7 @@ def launch_training(task_id: str, args: TrainConfig | None = None):
             workers_per_host=num_gpus,
             backend=None,  # Let rsl_rl handle process group initialization.
             copy_env_vars=torchrunx.DEFAULT_ENV_VARS_FOR_COPY + ("MUJOCO*",),
-        ).run(run_train, task_id, args, log_dir)
+        ).run(run_train, task_id, args, log_dir, subject_kwargs)
 
 
 def main():
@@ -446,19 +490,24 @@ def main():
         config=mjlab.TYRO_FLAGS,
     )
 
-    # ``--feature NAME[=JSON]`` (repeatable): the muscle-command features of
-    # ``EnvConfig.features``; see ``myosuite.utils.feature_cli``.
+    # ``--feature NAME[=JSON]`` and ``--scales`` / ``--total-mass`` / ``--strength``:
+    # see ``myosuite.utils.feature_cli`` and ``myosuite.utils.subject_cli``.
     features, remaining_args = parse_feature_args(remaining_args)
+    subject_kwargs, remaining_args = parse_subject_args(remaining_args)
     args = tyro.cli(
         TrainConfig,
         args=remaining_args,
-        default=TrainConfig.from_task(chosen_task, features),
+        default=TrainConfig.from_task(chosen_task, features, subject_kwargs),
         prog=sys.argv[0] + f" {chosen_task}",
         config=mjlab.TYRO_FLAGS,
     )
     del remaining_args
 
-    launch_training(task_id=chosen_task, args=args)
+    launch_training(
+        task_id=chosen_task,
+        args=args,
+        subject_kwargs=subject_kwargs or None,
+    )
 
 
 if __name__ == "__main__":

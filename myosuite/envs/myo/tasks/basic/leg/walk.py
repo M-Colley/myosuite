@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import collections
 import os
-from collections.abc import Mapping
 from typing import Any
 
 import mujoco
@@ -20,7 +19,13 @@ import numpy as np
 import gymnasium as gym
 from gymnasium.utils import EzPickle
 
-from myosuite.core.body_scaling import scale_spec
+from myosuite.core.body_scaling import (
+    Scales,
+    Strength,
+    apply_subject_to_spec,
+    scaled_min_height,
+    standing_com_height,
+)
 from myosuite.core.model_builder import ModelBuilder
 from myosuite.envs.muscle_stages import CtrlStageHost
 from myosuite.envs.gymnasium_env import CpuEnvAccessor, MyoGymnasiumEnv
@@ -89,8 +94,10 @@ class LegWalkEnvV0(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
         target_rot: np.ndarray | None = None,
         normalize_act: bool = True,
         frame_skip: int = 10,
-        scales: Mapping[str, Any] | str | os.PathLike[str] | None = None,
+        scales: Scales | None = None,
         total_mass: float | None = None,
+        strength: Strength | None = None,
+        scale_min_height: bool = True,
         **kwargs: Any,
     ) -> None:
         MyoGymnasiumEnv.__init__(
@@ -115,20 +122,45 @@ class LegWalkEnvV0(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
             frame_skip=frame_skip,
             scales=scales,
             total_mass=total_mass,
+            strength=strength,
+            scale_min_height=scale_min_height,
             **kwargs,
         )
 
         builder = ModelBuilder.from_xml_file(model_path)
-        if scales is None and total_mass is None:
+        has_subject = (
+            scales is not None
+            or total_mass is not None
+            or (
+                strength is not None
+                and not (
+                    isinstance(strength, (str, os.PathLike))
+                    and os.fspath(strength).strip().lower() == "nominal"
+                )
+            )
+        )
+        effective_min_height = float(min_height)
+        if not has_subject:
             self.model, self._mj_spec = builder.build()
         else:
-            self._mj_spec = builder.build_spec()
-            self._mj_spec = scale_spec(self._mj_spec, scales, total_mass=total_mass)
+            nominal_spec = builder.build_spec()
+            self._mj_spec = apply_subject_to_spec(
+                nominal_spec,
+                scales=scales,
+                total_mass=total_mass,
+                strength=strength,
+            )
             self.model = self._mj_spec.compile()
+            if scales is not None and scale_min_height:
+                nominal_com_z = standing_com_height(nominal_spec.compile())
+                subject_com_z = standing_com_height(self.model)
+                effective_min_height = scaled_min_height(
+                    nominal_com_z, subject_com_z, min_height
+                )
         self.data = mujoco.MjData(self.model)
         self._ctrl_dt = float(self.model.opt.timestep * frame_skip)
 
-        self.min_height = min_height
+        self.min_height = effective_min_height
         self.max_rot = max_rot
         self.hip_period = hip_period
         self.reset_type = reset_type

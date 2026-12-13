@@ -62,9 +62,15 @@ import numpy as np
 import tyro
 from myosuite import make_env
 from myosuite.core.config import EnvConfig
+from myosuite.utils.checkpoint_manifest import (
+    check_contract,
+    manifest_subject_kwargs,
+    read_manifest,
+)
 from myosuite.utils.checkpoint_utils import snapshot_step
 from myosuite.utils.feature_cli import parse_feature_args
 from myosuite.utils.policy_mixture import PolicyMixture, select_snapshots
+from myosuite.utils.subject_cli import format_subject_summary, parse_subject_args
 
 
 @dataclass(frozen=True)
@@ -146,6 +152,9 @@ class EvalConfig:
     lookat: tuple[float, float, float] | None = None
     """Free camera only: look-at point in world coordinates (mjlab grid video:
     relative to the grid centre)."""
+    strict_contract: bool = True
+    """Check that the env's subject model digest matches ``manifest.json`` (raise on
+    mismatch). Pass ``--no-strict-contract`` for cross-morphology transfer tests."""
 
 
 _SB3_SNAPSHOTS = (
@@ -949,7 +958,11 @@ def _snapshots(cfg: EvalConfig, checkpoint: Path) -> list[Path]:
 
 
 def evaluate_cpu(
-    cfg: EvalConfig, checkpoint: Path, features: tuple = (), trained: Any = None
+    cfg: EvalConfig,
+    checkpoint: Path,
+    features: tuple = (),
+    trained: Any = None,
+    subject_kwargs: dict[str, Any] | None = None,
 ) -> None:
     """Roll out ``cols x rows`` CPU envs in lockstep, ``episodes_per_env`` each."""
 
@@ -958,7 +971,9 @@ def evaluate_cpu(
 
     cols, rows = _grid_shape(cfg)
     n_envs, per_env = cols * rows, _episodes_per_env(cfg)
-    env_config = EnvConfig(cfg.env_id, features=features)
+    env_config = EnvConfig(
+        cfg.env_id, features=features, task_kwargs=dict(subject_kwargs or {})
+    )
     envs = [make_env(env_config) for _ in range(n_envs)]
     if trained is not None:
         from myosuite.utils.action_map import ActionMapWrapper  # noqa: PLC0415
@@ -1041,7 +1056,11 @@ def _actor_obs(obs: Any) -> Any:
 
 
 def evaluate_mjlab(
-    cfg: EvalConfig, checkpoint: Path, features: tuple = (), trained: Any = None
+    cfg: EvalConfig,
+    checkpoint: Path,
+    features: tuple = (),
+    trained: Any = None,
+    subject_kwargs: dict[str, Any] | None = None,
 ) -> None:
     """Roll out ``cols x rows`` parallel mjlab envs, ``episodes_per_env`` each."""
     import torch
@@ -1053,12 +1072,14 @@ def evaluate_mjlab(
 
     os.environ.setdefault("MUJOCO_GL", "egl")
     device = "cuda:0" if torch.cuda.is_available() else "cpu"
-    if features:
+    if features or subject_kwargs:
         from myosuite.envs.myo.backends.mjlab.tasks.registration import (
             rebuild_twin_cfg,
         )
 
-        env_cfg = rebuild_twin_cfg(cfg.env_id, features, play=True)
+        env_cfg = rebuild_twin_cfg(
+            cfg.env_id, features, task_kwargs=subject_kwargs or None, play=True
+        )
     else:
         env_cfg = load_env_cfg(cfg.env_id, play=True)
     cols, rows = _grid_shape(cfg)
@@ -1141,14 +1162,33 @@ def evaluate_mjlab(
 
 
 def main() -> None:
-    # ``--feature NAME[=JSON]`` (repeatable): the muscle-command features of
-    # ``EnvConfig.features`` (use the ones the checkpoint was trained with).
+    # ``--feature NAME[=JSON]`` and ``--scales`` / ``--total-mass`` / ``--strength``:
+    # see ``myosuite.utils.feature_cli`` and ``myosuite.utils.subject_cli``.
     features, argv = parse_feature_args(sys.argv[1:])
+    cli_subject, argv = parse_subject_args(argv)
     cfg = tyro.cli(EvalConfig, args=argv)
     checkpoint = _resolve_checkpoint(cfg.env_id, cfg.checkpoint)
+    manifest = read_manifest(checkpoint.parent)
+    if cli_subject:
+        subject_kwargs = cli_subject
+        subject_source = "CLI"
+    else:
+        subject_kwargs = manifest_subject_kwargs(checkpoint.parent)
+        subject_source = "manifest.json"
     print(f"\n\ncheckpoint: {checkpoint}  backend: {cfg.backend}  env: {cfg.env_id}")
     if features:
         print("features: " + ", ".join(spec.name for spec in features))
+    if subject_kwargs:
+        print(f"subject ({subject_source}): {format_subject_summary(subject_kwargs)}")
+    if subject_kwargs or (manifest is not None and manifest.get("subject")):
+        check_contract(
+            cfg.env_id,
+            checkpoint.parent,
+            scales=subject_kwargs.get("scales"),
+            total_mass=subject_kwargs.get("total_mass"),
+            strength=subject_kwargs.get("strength"),
+            strict=cfg.strict_contract,
+        )
     from myosuite.utils.action_map import trained_action_map  # noqa: PLC0415
 
     snapshots = _snapshots(cfg, checkpoint)  # refuses SB3 files before they are read
@@ -1167,9 +1207,11 @@ def main() -> None:
         names = ", ".join(p.name for p in snapshots)
         print(f"mixture of {cfg.mixture} snapshots: {names}")
     if cfg.backend == "cpu":
-        evaluate_cpu(cfg, checkpoint, features, trained)
+        evaluate_cpu(cfg, checkpoint, features, trained, subject_kwargs=subject_kwargs)
     else:
-        evaluate_mjlab(cfg, checkpoint, features, trained)
+        evaluate_mjlab(
+            cfg, checkpoint, features, trained, subject_kwargs=subject_kwargs
+        )
 
 
 if __name__ == "__main__":

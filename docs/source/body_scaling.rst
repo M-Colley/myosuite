@@ -91,33 +91,61 @@ factors directly if they are meant.
 A subject in an environment
 ---------------------------
 
-``scales`` and ``total_mass`` are ordinary task kwargs. Pass them to ``make_env``
-or in ``EnvConfig.task_kwargs``. The task builds its model from them, and its
-mjlab twin builds the same model from the same registration:
+``scales``, ``total_mass``, and ``strength`` are ordinary task kwargs. Pass them to
+``make_env`` or in ``EnvConfig.task_kwargs``, or on the command line to
+``scripts/train_mjlab.py``, ``scripts/train_sb3.py`` and ``scripts/eval_mjlab_policy.py``.
+The task builds its model from them, and its mjlab twin builds the same model from the
+same registration:
 
 .. code-block:: python
 
     from myosuite import make_env
     from myosuite.core.config import EnvConfig
 
-    cpu = make_env("myoLegWalk-v0", scales="subject_scale.xml", total_mass=72.0)
+    cpu = make_env(
+        "myoLegWalk-v0",
+        scales="subject_scale.xml",
+        total_mass=72.0,
+        strength="mass-proportional",
+    )
     gpu = make_env(
-        EnvConfig("myoLegWalk-v0", task_kwargs={"scales": "subject_scale.xml"}),
+        EnvConfig(
+            "myoLegWalk-v0",
+            task_kwargs={
+                "scales": 0.82,
+                "total_mass": 50.0,
+                "strength": "mass-proportional",
+            },
+        ),
         backend="mjlab",
         num_envs=4096,
     )
+
+.. code-block:: bash
+
+    # Train on GPU (writes subject scales, mass, strength and model_digest to manifest.json)
+    python scripts/train_mjlab.py myoLegWalk-v0 --env.scene.num-envs 2048 \
+        --scales 0.82 --total-mass 50 --strength mass-proportional
+
+    # Play back on CPU (reloads subject from manifest.json and checks model_digest)
+    python scripts/eval_mjlab_policy.py myoLegWalk-v0 --checkpoint logs/rsl_rl/myo_leg_walk/<run> --backend cpu
 
 * ``myoLegWalk-v0`` takes a subject, and so do its muscle-condition variants
   ``myoSarcLegWalk-v0`` and ``myoFatiLegWalk-v0``. Any other task raises
   ``NotImplementedError`` from its own constructor, on both backends. The
   terrain walks fix a knee threshold for the nominal body, so they refuse too.
-* Without ``scales`` and ``total_mass``, every env is built exactly as before.
+* Without ``scales``, ``total_mass`` and ``strength``, every env is built exactly as before.
 * The reset keyframe keeps its nominal ground clearance, and both backends
   reset to the same pose.
-* Thresholds in metres stay task parameters, for example the fall height
-  ``min_height`` (0.8 m). On the CPU, pass it with the scales. The mjlab
-  backend takes only ``scales`` and ``total_mass`` as task kwargs; any other
-  needs its own registration.
+* Fall height ``min_height`` (0.8 m on the nominal body) scales proportionally to the
+  subject's standing centre-of-mass height by default (identical on CPU and mjlab), so
+  shorter subjects do not trigger false falls. Pass ``scale_min_height=False`` (CLI
+  ``--no-scale-min-height``) to keep the unscaled threshold.
+* ``strength`` accepts ``"nominal"`` (default, OpenSim peak force preserved),
+  ``"mass-proportional"`` (scales peak active and passive force by
+  ``scaled_mass / nominal_mass`` via ``myo_sim.physics.muscle_strength``), a positive
+  scalar, a per-actuator dict/sequence (e.g. from ``calibrate_muscle_strength``), or a
+  JSON file path.
 
 Mass
 ----

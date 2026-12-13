@@ -32,7 +32,12 @@ from mjlab.actuator.actuator import TransmissionType
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.sim import MujocoCfg
 
-from myosuite.core.body_scaling import _plain_scales, scale_spec
+from myosuite.core.body_scaling import (
+    _plain_scales,
+    _plain_strength,
+    apply_subject_to_spec,
+    standing_com_height,
+)
 from myosuite.core.model_builder import ModelBuilder, build_from_recipe
 from myosuite.core.muscle_conditions import apply_sarcopenia_to_spec
 from myosuite.envs.myo.backends.mjlab.tasks.mdp.actions import MyoActionCfg
@@ -167,8 +172,17 @@ class CpuTaskSpec:
 
     @property
     def is_subject(self) -> bool:
-        """Whether the model is scaled to a subject (``scales`` / ``total_mass``)."""
-        return any(self.kwargs.get(k) is not None for k in ("scales", "total_mass"))
+        """Whether the model is scaled/calibrated to a subject (``scales`` / ``total_mass`` / ``strength``)."""
+        strength = self.kwargs.get("strength")
+        has_strength = strength is not None and not (
+            isinstance(strength, (str, os.PathLike))
+            and os.fspath(strength).strip().lower() == "nominal"
+        )
+        return (
+            self.kwargs.get("scales") is not None
+            or self.kwargs.get("total_mass") is not None
+            or has_strength
+        )
 
 
 def _with_features(registered: tuple[Any, ...], env_id: str) -> tuple[Any, ...]:
@@ -230,7 +244,7 @@ def cpu_task_spec(env_id: str) -> CpuTaskSpec:
     if task.is_subject and not getattr(env_cls, "supports_scales", False):
         raise NotImplementedError(
             f"{env_id} ({env_cls.__name__}) does not build its model for a "
-            "subject; it takes no scales or total_mass."
+            "subject; it takes no scales, total_mass, or strength."
         )
     return task
 
@@ -260,8 +274,11 @@ def build_cpu_spec(task: CpuTaskSpec) -> mujoco.MjSpec:
         # A subject is scaled before compiling, as the CPU env does.
         spec = builder.build_spec() if task.is_subject else builder.build()[1]
     if task.is_subject:
-        spec = scale_spec(
-            spec, kwargs.get("scales"), total_mass=kwargs.get("total_mass")
+        spec = apply_subject_to_spec(
+            spec,
+            scales=kwargs.get("scales"),
+            total_mass=kwargs.get("total_mass"),
+            strength=kwargs.get("strength"),
         )
     sarcopenia = task.wrapper_kwargs("SarcopeniaWrapper")
     if sarcopenia is not None:
@@ -287,6 +304,7 @@ class CompiledModelInfo:
     actuator_targets: dict[int, tuple[str, ...]]
     na: int
     couplings: JointCouplings
+    standing_com_z: float = 0.0
 
 
 def _model_key(task: CpuTaskSpec) -> tuple[Any, ...]:
@@ -303,7 +321,21 @@ def _model_key(task: CpuTaskSpec) -> tuple[Any, ...]:
         if isinstance(scales, (str, os.PathLike))
         else None
     )
-    return (*key, json.dumps(plain, sort_keys=True), digest, kw.get("total_mass"))
+    strength = kw.get("strength")
+    plain_strength = None if strength is None else _plain_strength(strength)
+    strength_digest = (
+        hashlib.sha256(Path(strength).read_bytes()).hexdigest()
+        if isinstance(strength, (str, os.PathLike)) and Path(strength).is_file()
+        else None
+    )
+    return (
+        *key,
+        json.dumps(plain, sort_keys=True),
+        digest,
+        kw.get("total_mass"),
+        json.dumps(plain_strength, sort_keys=True),
+        strength_digest,
+    )
 
 
 @functools.cache
@@ -314,6 +346,7 @@ def _compiled_info(key: tuple[Any, ...]) -> CompiledModelInfo:
         kwargs["edit_fn"] = edit_fn
     if len(key) > 3:  # a subject (see _model_key)
         kwargs["scales"], kwargs["total_mass"] = json.loads(key[3]), key[5]
+        kwargs["strength"] = json.loads(key[6])
     model = build_cpu_spec(CpuTaskSpec("", kwargs, 0)).compile()
     return CompiledModelInfo(
         opt_timestep=float(model.opt.timestep),
@@ -330,6 +363,7 @@ def _compiled_info(key: tuple[Any, ...]) -> CompiledModelInfo:
         actuator_targets=_actuator_targets(model),
         na=int(model.na),
         couplings=JointCouplings.from_model(model),
+        standing_com_z=standing_com_height(model),
     )
 
 

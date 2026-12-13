@@ -26,6 +26,7 @@ from myosuite.physics.joint_coupling import (  # noqa: E402
 from myosuite.utils import gym  # noqa: E402
 from myosuite.utils.checkpoint_manifest import (  # noqa: E402
     check_contract,
+    manifest_subject_kwargs,
     read_manifest,
     write_manifest,
 )
@@ -214,3 +215,86 @@ def test_nominal_checkpoints_are_checked_as_before(tmp_path: Path) -> None:
         assert check_contract(ENV_ID, tmp_path / "no_manifest")
     with pytest.raises(ValueError, match="nominal body"):  # nominal policy, subject env
         check_contract(ENV_ID, tmp_path, scales=SCALES, strict=True)
+
+
+def test_uniform_scaling_strength_and_proportional_min_height(tmp_path: Path) -> None:
+    from myosuite.core.muscle_conditions import _peak_force
+    from myosuite.core.muscle_strength import strength_factor_from_body_mass
+
+    nominal = make_env(ENV_ID)
+    small_prop = make_env(
+        ENV_ID, scales=0.82, total_mass=50.0, strength="mass-proportional"
+    )
+    small_fixed_h = make_env(
+        ENV_ID, scales=0.82, total_mass=50.0, scale_min_height=False
+    )
+    try:
+        nom_mass = float(nominal.unwrapped.model.body_mass.sum())
+        expected_ratio = strength_factor_from_body_mass(50.0, nom_mass)
+        nom_force = _peak_force(nominal.unwrapped.model)
+        sub_force = _peak_force(small_prop.unwrapped.model)
+        muscles = (
+            nominal.unwrapped.model.actuator_gaintype == mujoco.mjtGain.mjGAIN_MUSCLE
+        )
+        np.testing.assert_allclose(
+            sub_force[muscles] / nom_force[muscles], expected_ratio, rtol=1e-6
+        )
+        assert small_prop.unwrapped.min_height < nominal.unwrapped.min_height
+        assert small_fixed_h.unwrapped.min_height == pytest.approx(0.8)
+        # Small scaled subject starts comfortably above its proportional min_height.
+        small_prop.reset(seed=0)
+        assert (
+            small_prop.unwrapped._get_height() > small_prop.unwrapped.min_height + 0.10
+        )
+    finally:
+        nominal.close()
+        small_prop.close()
+        small_fixed_h.close()
+
+    # Manifest records strength, catches strength mismatch, and restores kwargs.
+    write_manifest(
+        tmp_path,
+        ENV_ID,
+        scales=0.82,
+        total_mass=50.0,
+        strength="mass-proportional",
+    )
+    restored = manifest_subject_kwargs(tmp_path)
+    assert restored == {
+        "scales": 0.82,
+        "total_mass": 50.0,
+        "strength": "mass-proportional",
+    }
+    assert check_contract(ENV_ID, tmp_path, **restored, strict=True)
+    with pytest.raises(ValueError, match="bodies differ"):
+        check_contract(
+            ENV_ID,
+            tmp_path,
+            scales=0.82,
+            total_mass=50.0,
+            strength="nominal",
+            strict=True,
+        )
+
+
+def test_strength_mapping_validates_actuator_names_and_non_subject_envs_refuse() -> (
+    None
+):
+    env = make_env(ENV_ID, strength={"soleus_r": 1.25})
+    nominal = make_env(ENV_ID)
+    try:
+        from myosuite.core.muscle_conditions import _peak_force
+
+        sid = env.unwrapped.model.actuator("soleus_r").id
+        ratio = (
+            _peak_force(env.unwrapped.model)[sid]
+            / _peak_force(nominal.unwrapped.model)[sid]
+        )
+        assert ratio == pytest.approx(1.25, rel=1e-6)
+    finally:
+        env.close()
+        nominal.close()
+    with pytest.raises(KeyError, match="Unknown actuator"):
+        make_env(ENV_ID, strength={"not_a_muscle": 1.2})
+    with pytest.raises(NotImplementedError, match="subject"):
+        make_env("myoElbowPose1D6MRandom-v0", strength=1.2)

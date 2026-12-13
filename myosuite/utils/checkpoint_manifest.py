@@ -97,39 +97,61 @@ def contract_from_env(env: Any) -> dict[str, Any]:
     return contract
 
 
+def _is_nominal_strength(strength: Any) -> bool:
+    return strength is None or (
+        isinstance(strength, (str, os.PathLike))
+        and os.fspath(strength).strip().lower() == "nominal"
+    )
+
+
 def _subject(
     env_id: str,
-    scales: Mapping[str, Any] | str | os.PathLike[str] | None,
+    scales: Mapping[str, Any] | str | os.PathLike[str] | float | None,
     total_mass: float | None,
+    strength: Any = None,
     *,
     model: Any | None = None,
 ) -> dict[str, Any] | None:
     """The subject an env of *env_id* is built for, or ``None`` for the nominal body.
 
     Returns:
-        ``scales`` (as JSON data), ``total_mass`` and ``model_digest``, a hash of the
-        CPU env's compiled model without file paths (the mjlab twin builds the same
-        model).
+        ``scales`` (as JSON data), ``total_mass``, optional ``strength``, and
+        ``model_digest``, a hash of the CPU env's compiled model without file paths
+        (the mjlab twin builds the same model).
     """
-    if scales is None and total_mass is None:
+    if scales is None and total_mass is None and _is_nominal_strength(strength):
         return None
-    from myosuite.core.body_scaling import _model_digest, _plain_scales  # noqa: PLC0415
+    from myosuite.core.body_scaling import (  # noqa: PLC0415
+        _model_digest,
+        _plain_scales,
+        _plain_strength,
+    )
 
     if model is not None:
         digest = _model_digest(model)
     else:
         from myosuite import make_env  # noqa: PLC0415
 
-        env = make_env(env_id, scales=scales, total_mass=total_mass)
+        kwargs: dict[str, Any] = {}
+        if scales is not None:
+            kwargs["scales"] = scales
+        if total_mass is not None:
+            kwargs["total_mass"] = total_mass
+        if not _is_nominal_strength(strength):
+            kwargs["strength"] = strength
+        env = make_env(env_id, **kwargs)
         try:
             digest = _model_digest(env.unwrapped.model)
         finally:
             env.close()
-    return {
+    record: dict[str, Any] = {
         "scales": None if scales is None else _plain_scales(scales),
         "total_mass": total_mass,
         "model_digest": digest,
     }
+    if not _is_nominal_strength(strength):
+        record["strength"] = _plain_strength(strength)
+    return record
 
 
 def _body(subject: dict[str, Any] | None) -> str:
@@ -168,8 +190,9 @@ def write_manifest(
     success: float | None = None,
     steps: int | None = None,
     note: str | None = None,
-    scales: Mapping[str, Any] | str | os.PathLike[str] | None = None,
+    scales: Mapping[str, Any] | str | os.PathLike[str] | float | None = None,
     total_mass: float | None = None,
+    strength: Any = None,
     action_map: dict[str, Any] | None = None,
     deployment: dict[str, Any] | None = None,
     env: Any | None = None,
@@ -206,8 +229,17 @@ def write_manifest(
         owned_env = env is None
         if owned_env:
             kwargs: dict[str, Any] = {}
-            if scales is not None or total_mass is not None:
-                kwargs = {"scales": scales, "total_mass": total_mass}
+            if (
+                scales is not None
+                or total_mass is not None
+                or not _is_nominal_strength(strength)
+            ):
+                if scales is not None:
+                    kwargs["scales"] = scales
+                if total_mass is not None:
+                    kwargs["total_mass"] = total_mass
+                if not _is_nominal_strength(strength):
+                    kwargs["strength"] = strength
             env = make_env(env_id, **kwargs)
         try:
             if contract is None:
@@ -224,7 +256,11 @@ def write_manifest(
             )
             if owned_env:
                 subject = _subject(
-                    env_id, scales, total_mass, model=env.unwrapped.model
+                    env_id,
+                    scales,
+                    total_mass,
+                    strength,
+                    model=env.unwrapped.model,
                 )
                 subject_computed = True
         finally:
@@ -258,7 +294,7 @@ def write_manifest(
     if models_version is not None:
         manifest[MANIFEST_FIELD] = models_version
     if not subject_computed:
-        subject = _subject(env_id, scales, total_mass)
+        subject = _subject(env_id, scales, total_mass, strength)
     if subject is not None:
         manifest["subject"] = subject
     path = checkpoint_dir / MANIFEST_NAME
@@ -272,12 +308,26 @@ def read_manifest(checkpoint_dir: str | Path) -> dict[str, Any] | None:
     return json.loads(path.read_text()) if path.is_file() else None
 
 
+def manifest_subject_kwargs(checkpoint_dir: str | Path) -> dict[str, Any]:
+    """Return subject kwargs (``scales``, ``total_mass``, ``strength``) recorded in ``manifest.json``."""
+    manifest = read_manifest(checkpoint_dir)
+    if manifest is None or not manifest.get("subject"):
+        return {}
+    subject = manifest["subject"]
+    return {
+        key: subject[key]
+        for key in ("scales", "total_mass", "strength")
+        if subject.get(key) is not None
+    }
+
+
 def check_contract(
     env_id: str,
     checkpoint_dir: str | Path,
     *,
-    scales: Mapping[str, Any] | str | os.PathLike[str] | None = None,
+    scales: Mapping[str, Any] | str | os.PathLike[str] | float | None = None,
     total_mass: float | None = None,
+    strength: Any = None,
     strict: bool = False,
 ) -> bool:
     """Warn when a checkpoint's recorded contract or subject differs from the current env.
@@ -287,6 +337,7 @@ def check_contract(
         checkpoint_dir: Folder with the checkpoint and its manifest.
         scales: The ``scales`` of the env the checkpoint is used on, if a subject.
         total_mass: The ``total_mass`` of that env, if any.
+        strength: The ``strength`` of that env, if any.
         strict: Raise instead of warning when the subjects differ.
 
     Returns:
@@ -301,7 +352,7 @@ def check_contract(
     """
     manifest = read_manifest(checkpoint_dir)
     trained = None if manifest is None else manifest.get("subject")
-    subject = _subject(env_id, scales, total_mass)
+    subject = _subject(env_id, scales, total_mass, strength)
     if (trained is None) != (subject is None) or (
         subject is not None and trained.get("model_digest") != subject["model_digest"]
     ):

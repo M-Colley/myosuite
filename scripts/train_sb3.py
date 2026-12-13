@@ -19,7 +19,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 from stable_baselines3 import PPO, SAC, TD3
@@ -36,6 +36,12 @@ from stable_baselines3.common.vec_env import (
 import gymnasium as gym
 import myosuite  # noqa: F401  (registers the envs)
 from myosuite import make_env
+from myosuite.utils.checkpoint_manifest import write_manifest
+from myosuite.utils.subject_cli import (
+    parse_scales_arg,
+    parse_strength_arg,
+    parse_total_mass_arg,
+)
 
 ALGOS = {"ppo": PPO, "sac": SAC, "td3": TD3}
 
@@ -89,21 +95,62 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Save a snapshot every this many steps to <out>_snapshots/, which must be "
         "new or empty (0: off).",
     )
+    p.add_argument(
+        "--scales",
+        type=str,
+        default=None,
+        help="Subject body scaling: uniform float, JSON dict, or OpenSim scale file.",
+    )
+    p.add_argument(
+        "--total-mass",
+        type=float,
+        default=None,
+        help="Target subject mass [kg].",
+    )
+    p.add_argument(
+        "--strength",
+        type=str,
+        default=None,
+        help="Muscle strength: nominal, mass-proportional, float, JSON, or JSON file.",
+    )
+    p.add_argument(
+        "--no-scale-min-height",
+        action="store_true",
+        help="Keep nominal min_height instead of scaling with standing COM height.",
+    )
     args = p.parse_args(argv)
     if args.n_envs < 1:
         p.error("--n-envs must be positive")
     return args
 
 
+def _subject_kwargs(args: argparse.Namespace) -> dict[str, Any]:
+    subject: dict[str, Any] = {}
+    if args.scales is not None:
+        subject["scales"] = parse_scales_arg(args.scales)
+    if args.total_mass is not None:
+        subject["total_mass"] = parse_total_mass_arg(str(args.total_mass))
+    if args.strength is not None:
+        subject["strength"] = parse_strength_arg(args.strength)
+    if args.no_scale_min_height:
+        subject["scale_min_height"] = False
+    return subject
+
+
 def _make_vec_env(
-    env_id: str, n_envs: int, seed: int, vec_env: Literal["dummy", "subproc"] = "dummy"
+    env_id: str,
+    n_envs: int,
+    seed: int,
+    vec_env: Literal["dummy", "subproc"] = "dummy",
+    subject_kwargs: dict[str, Any] | None = None,
 ) -> VecEnv:
     if n_envs < 1:
         raise ValueError("n_envs must be positive")
+    kwargs = dict(subject_kwargs or {})
 
     def factory(rank: int) -> Callable[[], gym.Env]:
         def _init() -> gym.Env:
-            env = Monitor(make_env(env_id))
+            env = Monitor(make_env(env_id, **kwargs) if kwargs else make_env(env_id))
             try:
                 env.reset(seed=seed + rank)
             except BaseException:
@@ -118,10 +165,16 @@ def _make_vec_env(
 
 
 def evaluate(
-    model, env_id: str, episodes: int, seed: int, vecnorm=None
+    model,
+    env_id: str,
+    episodes: int,
+    seed: int,
+    vecnorm=None,
+    subject_kwargs: dict[str, Any] | None = None,
 ) -> tuple[float, float]:
     """Mean return and share of episodes solved on the last step (deterministic policy)."""
-    env = make_env(env_id)
+    kwargs = dict(subject_kwargs or {})
+    env = make_env(env_id, **kwargs) if kwargs else make_env(env_id)
     returns, solved = [], []
     try:
         for ep in range(episodes):
@@ -153,7 +206,18 @@ def main(argv: list[str] | None = None) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     set_random_seed(args.seed)
 
-    base_env = env = _make_vec_env(args.env_id, args.n_envs, args.seed, args.vec_env)
+    subject_kwargs = _subject_kwargs(args)
+    base_env = env = (
+        _make_vec_env(
+            args.env_id,
+            args.n_envs,
+            args.seed,
+            args.vec_env,
+            subject_kwargs=subject_kwargs,
+        )
+        if subject_kwargs
+        else _make_vec_env(args.env_id, args.n_envs, args.seed, args.vec_env)
+    )
     failed = True
     try:
         if args.normalize:
@@ -184,17 +248,43 @@ def main(argv: list[str] | None = None) -> Path:
             statistics.unlink(missing_ok=True)
         print(f"Saved {out}.zip")
 
+        eval_success: float | None = None
         if args.eval_episodes > 0:
-            ret, success = evaluate(
-                model,
-                args.env_id,
-                args.eval_episodes,
-                args.seed,
-                env if args.normalize else None,
+            ret, success = (
+                evaluate(
+                    model,
+                    args.env_id,
+                    args.eval_episodes,
+                    args.seed,
+                    env if args.normalize else None,
+                    subject_kwargs=subject_kwargs,
+                )
+                if subject_kwargs
+                else evaluate(
+                    model,
+                    args.env_id,
+                    args.eval_episodes,
+                    args.seed,
+                    env if args.normalize else None,
+                )
             )
+            eval_success = round(100.0 * success, 2)
             print(
                 f"deterministic policy over {args.eval_episodes} episodes: return {ret:.2f}, "
                 f"solved on the final step {100 * success:.1f}%"
+            )
+        manifest_subject = {
+            k: subject_kwargs[k]
+            for k in ("scales", "total_mass", "strength")
+            if subject_kwargs.get(k) is not None
+        }
+        if manifest_subject:
+            write_manifest(
+                out.parent,
+                args.env_id,
+                success=eval_success,
+                steps=args.timesteps,
+                **manifest_subject,
             )
         failed = False
         return Path(f"{out}.zip")
