@@ -74,7 +74,17 @@ def _resolve_scales(
         ] or list(spec.worldbody.bodies)
         root_scales = {b.name: factor for b in roots if b.name}
         return inherited_scales(spec, root_scales)
-    if isinstance(scales, (Mapping, str, os.PathLike)):
+    if isinstance(scales, (str, os.PathLike)):
+        path = Path(scales)
+        if path.suffix.lower() == ".json":
+            if not path.is_file():
+                raise FileNotFoundError(f"Scale JSON file not found: {path}")
+            parsed = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(parsed, dict) and "scales" in parsed and len(parsed) <= 3:
+                parsed = parsed["scales"]
+            return _resolve_scales(spec, parsed)
+        return scales
+    if isinstance(scales, Mapping):
         return scales
     raise ValueError(f"Unsupported scales specification: {type(scales).__name__}.")
 

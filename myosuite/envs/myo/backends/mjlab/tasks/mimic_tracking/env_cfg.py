@@ -30,6 +30,7 @@ from mjlab.sim import SimulationCfg
 from mjlab.terrains import TerrainEntityCfg
 from mjlab.viewer import ViewerConfig
 
+from myosuite.core.body_scaling import Scales, Strength
 from myosuite.core.muscle_conditions import apply_sarcopenia_to_spec
 from myosuite.envs.myo.backends.mjlab.tasks import cpu_reference as ref
 from myosuite.envs.myo.backends.mjlab.tasks import mdp as base_mdp
@@ -39,9 +40,9 @@ from myosuite.envs.myo.tasks.mimic.tracking.models import (
     GROUND_BODY,
     TOUCH_SENSOR,
     MimicModelCfg,
-    compiled_body,
-    compiled_scene,
+    body_spec,
     model_cfg,
+    subject_models,
 )
 
 from . import mdp
@@ -53,19 +54,36 @@ _NJMAX, _NCONMAX = 768, 96  # MuscleMimic's per-env MuJoCo-Warp budget for this 
 
 
 def _body_spec(
-    model: MimicModelCfg, self_collisions: bool, sarcopenia: dict | None
+    model: MimicModelCfg,
+    self_collisions: bool,
+    sarcopenia: dict | None,
+    scales: Scales | None = None,
+    total_mass: float | None = None,
+    strength: Strength | None = None,
 ) -> mujoco.MjSpec:
-    spec = model.build_spec(self_collisions)
+    spec = body_spec(
+        model,
+        self_collisions,
+        scales=scales,
+        total_mass=total_mass,
+        strength=strength,
+    )
     if sarcopenia is not None:
         apply_sarcopenia_to_spec(spec, force_scale=sarcopenia.get("force_scale", 0.5))
     return spec
 
 
 def _entity_cfg(
-    model: MimicModelCfg, task: MimicTaskCfg, cpu: ref.CpuTaskSpec
+    model: MimicModelCfg,
+    task: MimicTaskCfg,
+    cpu: ref.CpuTaskSpec,
+    body_model: mujoco.MjModel,
+    *,
+    scales: Scales | None = None,
+    total_mass: float | None = None,
+    strength: Strength | None = None,
 ) -> EntityCfg:
-    m = compiled_body(model.name)
-    root_q = m.qpos0[:7]
+    root_q = body_model.qpos0[:7]
     return EntityCfg(
         init_state=EntityCfg.InitialStateCfg(
             pos=tuple(map(float, root_q[:3])),
@@ -78,6 +96,9 @@ def _entity_cfg(
             model,
             task.self_collisions,
             cpu.wrapper_kwargs("SarcopeniaWrapper"),
+            scales=scales,
+            total_mass=total_mass,
+            strength=strength,
         ),
         articulation=EntityArticulationInfoCfg(
             actuators=(
@@ -106,13 +127,22 @@ def make_mimic_env_cfg(env_id: str, play: bool = False) -> ManagerBasedRlEnvCfg:
     kw = cpu.kwargs
     task = resolve_task(kw.get("preset", "supermimic"), kw.get("overrides"))
     model = model_cfg(kw.get("model", DEFAULT_MODEL))
+    scales = kw.get("scales")
+    total_mass = kw.get("total_mass")
+    strength = kw.get("strength")
     if play:
         task = dataclasses.replace(
             task,
             episode_length_s=None,
             reset=dataclasses.replace(task.reset, mode="start", auto_reset=True),
         )
-    cpu_model = compiled_scene(model.name, task.self_collisions)
+    cpu_model, body_model, _ = subject_models(
+        model.name,
+        task.self_collisions,
+        scales=scales,
+        total_mass=total_mass,
+        strength=strength,
+    )
     timestep = float(cpu_model.opt.timestep)
 
     observations = {
@@ -174,7 +204,17 @@ def make_mimic_env_cfg(env_id: str, play: bool = False) -> ManagerBasedRlEnvCfg:
         scene=SceneCfg(
             terrain=TerrainEntityCfg(terrain_type="plane"),
             num_envs=1 if play else 1024,
-            entities={ENTITY: _entity_cfg(model, task, cpu)},
+            entities={
+                ENTITY: _entity_cfg(
+                    model,
+                    task,
+                    cpu,
+                    body_model,
+                    scales=scales,
+                    total_mass=total_mass,
+                    strength=strength,
+                )
+            },
             sensors=(
                 ContactSensorCfg(
                     name=TOUCH_SENSOR,
@@ -190,7 +230,14 @@ def make_mimic_env_cfg(env_id: str, play: bool = False) -> ManagerBasedRlEnvCfg:
         observations=observations,
         actions={"muscles": action},
         commands={
-            "motion": MotionCommandCfg(task=task, model=model.name, entity_name=ENTITY)
+            "motion": MotionCommandCfg(
+                task=task,
+                model=model.name,
+                entity_name=ENTITY,
+                scales=scales,
+                total_mass=total_mass,
+                strength=strength,
+            )
         },
         events={},
         rewards=rewards,

@@ -130,10 +130,16 @@ same registration:
     # Play back on CPU (reloads subject from manifest.json and checks model_digest)
     python scripts/eval_mjlab_policy.py myoLegWalk-v0 --checkpoint logs/rsl_rl/myo_leg_walk/<run> --backend cpu
 
-* ``myoLegWalk-v0`` takes a subject, and so do its muscle-condition variants
-  ``myoSarcLegWalk-v0`` and ``myoFatiLegWalk-v0``. Any other task raises
+* ``myoLegWalk-v0`` (plus ``myoSarcLegWalk-v0`` and ``myoFatiLegWalk-v0``) and
+  ``myoMimic-v0`` take a subject, on both CPU and mjlab. Any other task raises
   ``NotImplementedError`` from its own constructor, on both backends. The
   terrain walks fix a knee threshold for the nominal body, so they refuse too.
+* On ``myoMimic-v0``, reference clips must be retargeted to the scaled subject
+  (e.g. ``scripts/mimic/retarget_instanthmr.py --model myofullbody --scale``),
+  which writes ``subject_scales.json`` alongside the scaled ``.npz`` clips. Pass
+  ``scales=".../subject_scales.json"`` (or ``--scales .../subject_scales.json``)
+  to ``myoMimic-v0`` so the environment's scaled ``kinematic_fingerprint`` matches
+  the clip metadata and its reference FK is computed on the scaled skeleton.
 * Without ``scales``, ``total_mass`` and ``strength``, every env is built exactly as before.
 * The reset keyframe keeps its nominal ground clearance, and both backends
   reset to the same pose.
@@ -257,7 +263,8 @@ check that ``scale_spec`` and ``scale_model`` delegate to ``myo_sim.scale_spec``
 without mutating the caller's spec, raise an actionable ``ImportError`` when the
 library lacks the scaling module, build the exact library model for body factors
 and an OpenSim ScaleSet, and replay named-joint ``MotionClip`` trajectories on a
-scaled MyoFullBody. ``test_scaled_env.py``, ``test_scaled_env_mjlab.py`` and
+scaled MyoFullBody. ``test_scaled_env.py``, ``test_scaled_env_mjlab.py``,
+``test_mimic_scaled_env.py``, ``test_mimic_scaled_env_mjlab.py`` and
 ``test_mjlab_state_write.py`` check the subject envs: nominal envs stay
 bit-identical, the twin builds the CPU model, both backends reset and step
 alike, other tasks refuse ``scales``, and manifests record and check both the

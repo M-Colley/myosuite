@@ -593,6 +593,7 @@ def _load_or_build(
 def write_synthetic_clip(
     path: str | os.PathLike, m: mujoco.MjModel, seconds: float, speed: float,
     amp: float, seed: int, climb: float = 0.0, model_name: str = "myofullbody",
+    fingerprint: str | None = None,
 ) -> None:  # fmt: skip
     """A clip for tests: the default pose moving along x at *speed* (and up at *climb*),
     each independent joint oscillating by *amp* of its half range at 1 Hz, sampled at
@@ -613,9 +614,10 @@ def write_synthetic_clip(
         wave = amp * 0.5 * (hi - lo) * np.sin(2 * np.pi * t + rng.uniform(0, 2 * np.pi))
         qpos[:, adr] = np.clip(m.qpos0[adr] + wave, lo, hi)
     names = np.array([m.joint(j).name for j in range(m.njnt)])
+    fp = kinematic_fingerprint(model_name) if fingerprint is None else fingerprint
     meta = {"source": "synthetic", "model": model_name,
             "model_version": model_version(model_name),
-            "model_fingerprint": kinematic_fingerprint(model_name)}  # fmt: skip
+            "model_fingerprint": fp}  # fmt: skip
     np.savez(
         Path(path), qpos=qpos, joint_names=names, jnt_type=m.jnt_type, frequency=fps,
         **{REFIT_META_KEY: np.array(json.dumps(meta))},
@@ -625,6 +627,7 @@ def write_synthetic_clip(
 def load_motion_lib(
     clips: str, root: str, model: str, self_collisions: bool, dt: float, bin_s: float,
     *, workers: int = 1, cache_dir: str | os.PathLike = "",
+    scene_model: mujoco.MjModel | None = None, fingerprint: str | None = None,
 ) -> MotionLib:  # fmt: skip
     """The (cached) library of a :class:`~.config.MotionCfg` on a task model.
 
@@ -637,6 +640,9 @@ def load_motion_lib(
         bin_s: Reset bin length.
         workers: Threads preprocessing clips.
         cache_dir: Optional directory for persistent, data-only NumPy archives.
+        scene_model: Optional subject-scaled compiled scene model for FK preprocessing.
+        fingerprint: Optional subject body :func:`~.models.kinematic_fingerprint_for_model`
+            used to validate clip ``model_fingerprint`` metadata.
 
     Repeated calls whose clip files keep their size, modification time and inode reuse
     the clips' content key without reading them.
@@ -649,8 +655,15 @@ def load_motion_lib(
             kinematics (another fingerprint; without one: another myo_sim version), or
             a clip without that metadata.
     """
+    from myosuite.biomechanics.retarget import check_refit_meta  # noqa: PLC0415
+
     from . import resolve_clips  # noqa: PLC0415
-    from .models import compiled_scene, model_cfg  # noqa: PLC0415
+    from .models import (  # noqa: PLC0415
+        compiled_scene,
+        kinematic_fingerprint,
+        model_cfg,
+        model_version,
+    )
 
     files = motion_files(*resolve_clips(clips, root, model))
     if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
@@ -660,14 +673,26 @@ def load_motion_lib(
     if not np.isfinite(dt) or dt <= 0 or not np.isfinite(bin_s) or bin_s <= 0:
         raise ValueError("dt and bin_s must be finite and positive")
     files = tuple(str(Path(f).resolve()) for f in files)
+    tracked = model_cfg(model).tracked_bodies
+    directory = str(Path(cache_dir).expanduser().resolve()) if cache_dir else ""
+    if scene_model is not None or fingerprint is not None:
+        version = model_version(model)
+        fp = kinematic_fingerprint(model) if fingerprint is None else fingerprint
+        for f in files:
+            check_refit_meta(f, model, version, fp)
+        scene = (
+            compiled_scene(model, self_collisions)
+            if scene_model is None
+            else scene_model
+        )
+        key = _motion_key(files, scene, tracked, dt, bin_s)
+        return _load_or_build(key, files, scene, tracked, dt, bin_s, workers, directory)
     stats = [os.stat(f) for f in files]
     stamps = tuple(
         (f, s.st_size, s.st_mtime_ns, s.st_ino) for f, s in zip(files, stats)
     )
     key = _checked_motion_key(stamps, model, self_collisions, dt, bin_s)
     scene = compiled_scene(model, self_collisions)
-    tracked = model_cfg(model).tracked_bodies
-    directory = str(Path(cache_dir).expanduser().resolve()) if cache_dir else ""
     return _cached_motion_lib(key, files, scene, tracked, dt, bin_s, workers, directory)
 
 

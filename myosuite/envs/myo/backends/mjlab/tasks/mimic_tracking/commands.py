@@ -19,14 +19,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import re
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import torch
 from mjlab.managers.command_manager import CommandTerm, CommandTermCfg
 
 from myosuite.envs.myo.backends.mjlab.mjlab_env_base import normalize_mjlab_env_ids
 from myosuite.envs.myo.tasks.mimic.tracking.config import MimicTaskCfg
-from myosuite.envs.myo.tasks.mimic.tracking.models import ModelInfo, model_cfg
+from myosuite.envs.myo.tasks.mimic.tracking.models import (
+    ModelInfo,
+    _has_subject,
+    model_cfg,
+    subject_models,
+)
 from myosuite.envs.myo.tasks.mimic.tracking.motion import MotionLib, load_motion_lib
 from myosuite.terms import mimic_track as mt
 
@@ -62,11 +67,26 @@ class MotionCommand(CommandTerm):
         m = self.robot.cfg.spec_fn().compile()
         self.info = ModelInfo(m)
         dev = self.device
-        lib = load_motion_lib(
-            task.motion.clips, task.motion.root, cfg.model, task.self_collisions,
-            round(env.step_dt, 9), task.motion.bin_s,
-            workers=task.motion.workers, cache_dir=task.motion.cache_dir,
-        )  # fmt: skip
+        if _has_subject(cfg.scales, cfg.total_mass, cfg.strength):
+            scene_m, _, fp = subject_models(
+                cfg.model,
+                task.self_collisions,
+                scales=cfg.scales,
+                total_mass=cfg.total_mass,
+                strength=cfg.strength,
+            )
+            lib = load_motion_lib(
+                task.motion.clips, task.motion.root, cfg.model, task.self_collisions,
+                round(env.step_dt, 9), task.motion.bin_s,
+                workers=task.motion.workers, cache_dir=task.motion.cache_dir,
+                scene_model=scene_m, fingerprint=fp,
+            )  # fmt: skip
+        else:
+            lib = load_motion_lib(
+                task.motion.clips, task.motion.root, cfg.model, task.self_collisions,
+                round(env.step_dt, 9), task.motion.bin_s,
+                workers=task.motion.workers, cache_dir=task.motion.cache_dir,
+            )  # fmt: skip
         self.motion: MotionLib = lib.map(lambda x: torch.as_tensor(x, device=dev))
         self.touch_sensor = env.scene[cfg.touch_sensor_name]
         body_patterns = tuple(f"^{re.escape(b)}$" for b in mc.tracked_bodies)
@@ -427,6 +447,9 @@ class MotionCommandCfg(CommandTermCfg):
     entity_name: str = "robot"
     touch_sensor_name: str = "foot_touch"
     resampling_time_range: tuple[float, float] = (1.0e9, 1.0e9)
+    scales: Any = None
+    total_mass: float | None = None
+    strength: Any = None
 
     def build(self, env: ManagerBasedRlEnv) -> MotionCommand:
         return MotionCommand(self, env)

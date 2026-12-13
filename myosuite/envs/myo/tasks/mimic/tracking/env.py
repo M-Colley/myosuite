@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import copy
 from collections.abc import Mapping
 from typing import Any
 
@@ -15,12 +14,20 @@ import mujoco
 import numpy as np
 from gymnasium.utils import EzPickle
 
+from myosuite.core.body_scaling import Scales, Strength
 from myosuite.envs.gymnasium_env import CpuEnvAccessor, MyoGymnasiumEnv
 from myosuite.envs.muscle_stages import CtrlStageHost
 from myosuite.terms import mimic_track as mt
 
 from .config import DEFAULT_PRESET, MimicTaskCfg, resolve_task
-from .models import DEFAULT_MODEL, TOUCH_SENSOR, ModelInfo, compiled_scene, model_cfg
+from .models import (
+    DEFAULT_MODEL,
+    TOUCH_SENSOR,
+    ModelInfo,
+    _has_subject,
+    model_cfg,
+    subject_models,
+)
 from .motion import MotionLib, load_motion_lib
 from .sampling import ResetSampler
 
@@ -51,6 +58,11 @@ class MimicEnv(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
         model: Body model (:data:`~.models.MODELS`, ``EnvConfig.model``).
         render_mode: Standard render mode.
         seed: Seed of ``np_random``.
+        scales: Optional subject scaling (uniform float, body mapping, OpenSim XML,
+            or ``subject_scales.json`` from ``scripts/mimic/retarget_instanthmr.py``).
+        total_mass: Optional target subject mass [kg].
+        strength: Optional muscle strength rule (``"nominal"``, ``"mass-proportional"``,
+            scalar, per-actuator mapping/sequence, or JSON file).
 
     Actions are muscle excitations, clipped to [0, 1]. The observation is the
     ``policy`` terms followed by the ``goal`` (the mjlab twin's two groups, in order).
@@ -60,6 +72,8 @@ class MimicEnv(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
     the reward components and the deviations.
     """
 
+    supports_scales = True
+
     def __init__(
         self,
         frame_skip: int = 10,
@@ -68,6 +82,9 @@ class MimicEnv(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
         model: str = DEFAULT_MODEL,
         render_mode: str | None = None,
         seed: int | None = None,
+        scales: Scales | None = None,
+        total_mass: float | None = None,
+        strength: Strength | None = None,
     ) -> None:
         self.task = resolve_task(preset, overrides)
         self.model_name = model
@@ -81,9 +98,19 @@ class MimicEnv(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
             model=model,
             render_mode=render_mode,
             seed=seed,
+            scales=scales,
+            total_mass=total_mass,
+            strength=strength,
         )
         self.seed(seed)
-        self.model = copy.deepcopy(compiled_scene(model, self.task.self_collisions))
+        self._is_subject = _has_subject(scales, total_mass, strength)
+        self.model, _, self._body_fingerprint = subject_models(
+            model,
+            self.task.self_collisions,
+            scales=scales,
+            total_mass=total_mass,
+            strength=strength,
+        )
         self.data = mujoco.MjData(self.model)
         self._ctrl_dt = float(self.model.opt.timestep) * self.frame_skip
         self.metadata = {
@@ -127,11 +154,19 @@ class MimicEnv(CtrlStageHost, MyoGymnasiumEnv, EzPickle):
         """The reference clips at this env's control step (loaded on first use)."""
         if self._motion is None:
             mc = self.task.motion
-            self._motion = load_motion_lib(
-                mc.clips, mc.root, self.model_name, self.task.self_collisions,
-                round(self._ctrl_dt, 9), mc.bin_s,
-                workers=mc.workers, cache_dir=mc.cache_dir,
-            )  # fmt: skip
+            if self._is_subject:
+                self._motion = load_motion_lib(
+                    mc.clips, mc.root, self.model_name, self.task.self_collisions,
+                    round(self._ctrl_dt, 9), mc.bin_s,
+                    workers=mc.workers, cache_dir=mc.cache_dir,
+                    scene_model=self.model, fingerprint=self._body_fingerprint,
+                )  # fmt: skip
+            else:
+                self._motion = load_motion_lib(
+                    mc.clips, mc.root, self.model_name, self.task.self_collisions,
+                    round(self._ctrl_dt, 9), mc.bin_s,
+                    workers=mc.workers, cache_dir=mc.cache_dir,
+                )  # fmt: skip
             self._sampler = ResetSampler(
                 self._motion, self.task.reset, self.max_step_reward
             )

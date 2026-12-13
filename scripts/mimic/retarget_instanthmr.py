@@ -510,9 +510,30 @@ def main(argv: list[str] | None = None) -> int:
     report = Path(args.report_dir) if args.report_dir else (out_root / dataset)
     report.mkdir(parents=True, exist_ok=True)
     if scales is not None:
+        from myosuite.core.body_scaling import inherited_scales  # noqa: PLC0415
+
+        if args.model == "myolegs":
+            from myosuite import make_env  # noqa: PLC0415
+
+            _env = make_env("myoLegWalk-v0")
+            try:
+                base_spec = _env.unwrapped._mj_spec
+            finally:
+                _env.close()
+        else:
+            from myosuite.envs.myo.tasks.mimic.tracking.models import (  # noqa: PLC0415
+                model_cfg,
+            )
+
+            base_spec = model_cfg(args.model).build_spec(True)
+        full_scales = {**inherited_scales(base_spec, scales), **scales}
         (report / "subject_scales.json").write_text(
             json.dumps(
-                {"model": args.model, "scales": scales, "body_mass_kg": args.body_mass},
+                {
+                    "model": args.model,
+                    "scales": full_scales,
+                    "body_mass_kg": args.body_mass,
+                },
                 indent=2,
             )
             + "\n",

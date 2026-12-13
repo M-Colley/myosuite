@@ -16,13 +16,16 @@ the only model so far; register others in :data:`MODELS`.
 
 from __future__ import annotations
 
+import copy
 import functools
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import mujoco
 import numpy as np
 
+from myosuite.core.body_scaling import Scales, Strength, apply_subject_to_spec
 from myosuite.physics.joint_coupling import JointCouplings
 
 GROUND_BODY = "terrain"
@@ -132,13 +135,56 @@ def model_cfg(name: str) -> MimicModelCfg:
     return MODELS[name]
 
 
-def scene_spec(model: MimicModelCfg, self_collisions: bool = True) -> mujoco.MjSpec:
+def _has_subject(
+    scales: Scales | None, total_mass: float | None, strength: Strength | None
+) -> bool:
+    if scales is not None or total_mass is not None:
+        return True
+    return strength is not None and not (
+        isinstance(strength, (str, os.PathLike))
+        and os.fspath(strength).strip().lower() == "nominal"
+    )
+
+
+def body_spec(
+    model: MimicModelCfg,
+    self_collisions: bool = True,
+    *,
+    scales: Scales | None = None,
+    total_mass: float | None = None,
+    strength: Strength | None = None,
+) -> mujoco.MjSpec:
+    """Body-only ``MjSpec`` of *model*, optionally scaled/calibrated for a subject."""
+    spec = model.build_spec(self_collisions)
+    if _has_subject(scales, total_mass, strength):
+        spec = apply_subject_to_spec(
+            spec, scales=scales, total_mass=total_mass, strength=strength
+        )
+    return spec
+
+
+def scene_spec(
+    model: MimicModelCfg,
+    self_collisions: bool = True,
+    *,
+    scales: Scales | None = None,
+    total_mass: float | None = None,
+    strength: Strength | None = None,
+) -> mujoco.MjSpec:
     """The body on a ground plane with the foot contact sensors (the CPU scene).
 
     Matches the mjlab twin: a plane terrain body ``terrain`` and one contact sensor
-    per foot body reading the net force of the ground on it (world frame).
+    per foot body reading the net force of the ground on it (world frame). Subject
+    scaling is applied to the body before adding ``terrain`` so ground geometry stays
+    unscaled and matches the body-only ``kinematic_fingerprint``.
     """
-    spec = model.build_spec(self_collisions)
+    spec = body_spec(
+        model,
+        self_collisions,
+        scales=scales,
+        total_mass=total_mass,
+        strength=strength,
+    )
     spec.worldbody.add_body(name=GROUND_BODY).add_geom(
         name=GROUND_BODY, type=mujoco.mjtGeom.mjGEOM_PLANE, size=(0, 0, 0.01)
     )
@@ -163,15 +209,8 @@ def model_version(name: str) -> str:
     return str(myo_sim.__version__)
 
 
-@functools.lru_cache(maxsize=4)
-def kinematic_fingerprint(name: str) -> str:
-    """Kinematic fingerprint of model *name*'s body: what its clips are valid for.
-
-    :func:`~myosuite.biomechanics.retarget.kinematic_fingerprint` of
-    :func:`compiled_body` (joints, body tree, coupling equalities, foot collision
-    geoms), with the landmark bodies and feet of the model's SMPL+H map. Clips whose
-    metadata carries it load whatever myo_sim version they were fitted under.
-    """
+def kinematic_fingerprint_for_model(name: str, body_model: mujoco.MjModel) -> str:
+    """Kinematic fingerprint of compiled body-only *body_model* for model family *name*."""
     from myosuite.biomechanics.retarget import (  # noqa: PLC0415
         kinematic_fingerprint as fingerprint,
     )
@@ -181,7 +220,44 @@ def kinematic_fingerprint(name: str) -> str:
     )
 
     smap = SMPLH_MAPS[model_cfg(name).name]
-    return fingerprint(compiled_body(name), landmark_bodies(smap), smap.feet)
+    return fingerprint(body_model, landmark_bodies(smap), smap.feet)
+
+
+@functools.lru_cache(maxsize=4)
+def kinematic_fingerprint(name: str) -> str:
+    """Kinematic fingerprint of model *name*'s body: what its clips are valid for.
+
+    :func:`~myosuite.biomechanics.retarget.kinematic_fingerprint` of
+    :func:`compiled_body` (joints, body tree, coupling equalities, foot collision
+    geoms), with the landmark bodies and feet of the model's SMPL+H map. Clips whose
+    metadata carries it load whatever myo_sim version they were fitted under.
+    """
+    return kinematic_fingerprint_for_model(name, compiled_body(name))
+
+
+def subject_models(
+    name: str,
+    self_collisions: bool = True,
+    *,
+    scales: Scales | None = None,
+    total_mass: float | None = None,
+    strength: Strength | None = None,
+) -> tuple[mujoco.MjModel, mujoco.MjModel, str]:
+    """Return ``(scene_model, body_model, kinematic_fingerprint)`` for *name* and subject."""
+    if not _has_subject(scales, total_mass, strength):
+        return (
+            copy.deepcopy(compiled_scene(name, self_collisions)),
+            compiled_body(name),
+            kinematic_fingerprint(name),
+        )
+    cfg = model_cfg(name)
+    body_m = body_spec(
+        cfg, True, scales=scales, total_mass=total_mass, strength=strength
+    ).compile()
+    scene_m = scene_spec(
+        cfg, self_collisions, scales=scales, total_mass=total_mass, strength=strength
+    ).compile()
+    return scene_m, body_m, kinematic_fingerprint_for_model(name, body_m)
 
 
 @functools.lru_cache(maxsize=4)
