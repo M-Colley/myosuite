@@ -387,7 +387,8 @@ def run_hand_soft_object_showcase(
         )
 
         builder = newton.ModelBuilder()
-        builder.default_shape_cfg.ke = 2.5e4
+        builder.default_shape_cfg.ke = 1.0e4
+        builder.default_shape_cfg.mu = 1.1
         SolverMuJoCo.register_custom_attributes(builder)
         rigid_start = builder.body_count
         builder.add_mjcf(
@@ -418,9 +419,9 @@ def run_hand_soft_object_showcase(
         builder.color()
         model = builder.finalize(device=device)
         patch_coupled_tendon_sentinels(model)
-        model.soft_contact_ke = 4.0e4
+        model.soft_contact_ke = 1.0e4
         model.soft_contact_kd = 35.0
-        model.soft_contact_mu = 0.9
+        model.soft_contact_mu = 1.1
 
         rigid_bodies = list(range(rigid_start, rigid_end))
         solver = SolverCoupledProxy(

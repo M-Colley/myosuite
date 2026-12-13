@@ -15,9 +15,12 @@ pytest.importorskip("newton")
 pytest.importorskip("mjlab")
 wp = pytest.importorskip("warp")
 
-pytestmark = pytest.mark.skipif(
-    not wp.is_cuda_available(), reason="CUDA GPU required for mjlab + Newton parity"
-)
+pytestmark = [
+    pytest.mark.tier2,
+    pytest.mark.skipif(
+        not wp.is_cuda_available(), reason="CUDA GPU required for mjlab + Newton parity"
+    ),
+]
 
 
 @pytest.mark.parametrize(

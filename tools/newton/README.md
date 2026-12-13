@@ -13,9 +13,10 @@
 
 ## Installation
 
-Install inside a Python >= 3.11 environment containing `mujoco>=4.0.1`, `mujoco-warp>=4.0.1`, `warp-lang>=1.19.0`, `mjlab`, `newton`, and `myosuite`:
+Install inside a Python >= 3.11 environment containing `newton>=1.9.0`, `mujoco-core>=4.1.0`, `mujoco-warp>=4.1.0`, `warp-lang>=1.20.1`, `mjlab>=1.6.1`, and `myosuite` (removing any `mujoco` 3.x/4.0 wrapper wheel first so `mujoco-core` 4.1 owns the `mujoco` namespace):
 
 ```bash
+pip uninstall -y mujoco
 uv pip install --no-deps -e tools/newton
 ```
 

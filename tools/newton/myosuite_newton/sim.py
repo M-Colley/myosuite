@@ -28,6 +28,38 @@ from myosuite.integrations.newton import IndexMapping
 
 
 @functools.lru_cache(maxsize=1)
+def _install_mjwarp41_mjlab_compat() -> None:
+    """Bridge ``mjlab`` 1.6 ``EntityData`` site/geom pose properties onto ``mujoco-warp`` >= 4.1."""
+    from mjlab.entity.data import EntityData, quat_from_matrix
+
+    if getattr(EntityData, "_mjwarp41_patched", False):
+        return
+
+    def _geom_pose_w(self: Any) -> torch.Tensor:
+        pos_w = self.data.geom_xpos[:, self.indexing.geom_ids]
+        if hasattr(self.data._struct, "geom_xquat"):
+            quat_w = self.data.geom_xquat[:, self.indexing.geom_ids]
+        else:
+            quat_w = quat_from_matrix(self.data.geom_xmat[:, self.indexing.geom_ids])
+        return torch.cat([pos_w, quat_w], dim=-1)
+
+    def _site_pose_w(self: Any) -> torch.Tensor:
+        pos_w = self.data.site_xpos[:, self.indexing.site_ids]
+        if hasattr(self.data._struct, "site_xquat"):
+            quat_w = self.data.site_xquat[:, self.indexing.site_ids]
+        else:
+            quat_w = quat_from_matrix(self.data.site_xmat[:, self.indexing.site_ids])
+        return torch.cat([pos_w, quat_w], dim=-1)
+
+    EntityData.geom_pose_w = property(_geom_pose_w)  # type: ignore[assignment]
+    EntityData.site_pose_w = property(_site_pose_w)  # type: ignore[assignment]
+    EntityData._mjwarp41_patched = True  # type: ignore[attr-defined]
+
+
+_install_mjwarp41_mjlab_compat()
+
+
+@functools.lru_cache(maxsize=1)
 def _asset_search_dirs() -> tuple[Path, ...]:
     import myosuite
 
@@ -161,6 +193,18 @@ def _pull_state_kernel(
         out_sub_com[w, idx] = n_sub_com[w, cb]
     if idx < nsite:
         out_site_xpos[w, idx] = n_site_xpos[w, src_to_conv_site[idx]]
+
+
+@wp.kernel
+def _pull_site_xquat_kernel(
+    n_site_xquat: wp.array2d[wp.quat],
+    src_to_conv_site: wp.array[wp.int32],
+    nsite: int,
+    out_site_xquat: wp.array2d[wp.quat],
+):
+    w, idx = wp.tid()
+    if idx < nsite:
+        out_site_xquat[w, idx] = n_site_xquat[w, src_to_conv_site[idx]]
 
 
 @wp.kernel
@@ -477,6 +521,18 @@ class NewtonSimulation(Simulation):
             ],
             device=self.wp_device,
         )
+        if (
+            int(m.nsite) > 0
+            and hasattr(nd, "site_xquat")
+            and hasattr(self.wp_data, "site_xquat")
+        ):
+            wp.launch(
+                _pull_site_xquat_kernel,
+                dim=(self.num_envs, int(m.nsite)),
+                inputs=[nd.site_xquat, self._src_to_conv_site_wp, int(m.nsite)],
+                outputs=[self.wp_data.site_xquat],
+                device=self.wp_device,
+            )
 
     def create_graph(self) -> None:
         super().create_graph()
@@ -579,7 +635,8 @@ class NewtonSimulation(Simulation):
                 wp.capture_launch(self.newton_step_graph)
             else:
                 self._run_newton_substep()
-        self._notify_data_changed()
+        if hasattr(self, "_notify_data_changed"):
+            self._notify_data_changed()
 
 
 class NewtonManagerBasedRlEnv(ManagerBasedRlEnv):
