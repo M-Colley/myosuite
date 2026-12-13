@@ -14,10 +14,13 @@ if TYPE_CHECKING:
     from myosuite_newton.showcase import (
         ClosedLoopSandWalkResult,
         HandSoftObjectResult,
+        HandTactileGraspResult,
         LegGranularSandResult,
+        render_hand_tactile_figure,
         render_showcase_figures,
         run_closed_loop_sand_walk_showcase,
         run_hand_soft_object_showcase,
+        run_hand_tactile_grasp_showcase,
         run_leg_granular_sand_showcase,
     )
     from myosuite_newton.sim import (
@@ -30,6 +33,7 @@ if TYPE_CHECKING:
 __all__ = [
     "ClosedLoopSandWalkResult",
     "HandSoftObjectResult",
+    "HandTactileGraspResult",
     "IndexMapping",
     "LegGranularSandResult",
     "NewtonAccessor",
@@ -37,10 +41,12 @@ __all__ = [
     "NewtonSimulation",
     "make_newton_env",
     "make_newton_vec_env",
+    "render_hand_tactile_figure",
     "render_showcase_figures",
     "resolve_env_xml",
     "run_closed_loop_sand_walk_showcase",
     "run_hand_soft_object_showcase",
+    "run_hand_tactile_grasp_showcase",
     "run_leg_granular_sand_showcase",
 ]
 
@@ -59,10 +65,13 @@ def __getattr__(name: str) -> Any:
     if name in {
         "ClosedLoopSandWalkResult",
         "HandSoftObjectResult",
+        "HandTactileGraspResult",
         "LegGranularSandResult",
+        "render_hand_tactile_figure",
         "render_showcase_figures",
         "run_closed_loop_sand_walk_showcase",
         "run_hand_soft_object_showcase",
+        "run_hand_tactile_grasp_showcase",
         "run_leg_granular_sand_showcase",
     }:
         import importlib

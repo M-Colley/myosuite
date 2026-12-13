@@ -152,7 +152,8 @@ class IndexMapping:
             if reference.body(r).name
         }
         src_to_conv_body = np.zeros(reference.nbody, dtype=np.intp)
-        conv_to_src_body = np.zeros(converted.nbody, dtype=np.intp)
+        conv_to_src_body = np.full(converted.nbody, -1, dtype=np.intp)
+        conv_to_src_body[0] = 0
         body_map = solver.mjc_body_to_newton.numpy()[0]
         raw_body_labels = getattr(
             newton_model.mujoco,
@@ -201,19 +202,20 @@ class IndexMapping:
 
         conv_to_src_qpos = np.full(converted.nq, -1, dtype=np.intp)
         conv_to_src_qvel = np.full(converted.nv, -1, dtype=np.intp)
+        src_to_conv_qpos = np.full(reference.nq, -1, dtype=np.intp)
+        src_to_conv_qvel = np.full(reference.nv, -1, dtype=np.intp)
         used_src_jnts: set[int] = set()
         resolved_orig: list[int | None] = [None] * converted.njnt
         for row in range(converted.njnt):
-            dof = int(dofs[row])
+            dof = int(dofs[row]) if row < len(dofs) else -1
             orig = (
                 _match_ref_name(labels[dof], source_jnt)
                 if (dof >= 0 and dof < len(labels) and labels[dof])
                 else None
             )
-            if orig is None:
-                orig = _match_ref_name(
-                    newton_model.joint_label[int(joints[row])], source_jnt
-                )
+            nj = int(joints[row]) if row < len(joints) else -1
+            if orig is None and 0 <= nj < len(newton_model.joint_label):
+                orig = _match_ref_name(newton_model.joint_label[nj], source_jnt)
             if orig is not None and int(
                 conv_to_src_body[int(converted.jnt_bodyid[row])]
             ) == int(reference.jnt_bodyid[orig]):
@@ -224,9 +226,13 @@ class IndexMapping:
             orig = resolved_orig[row]
             if orig is None:
                 src_b = int(conv_to_src_body[int(converted.jnt_bodyid[row])])
+                if src_b < 0:
+                    continue
                 queue = [
                     r for r in body_jnt_queues.get(src_b, []) if r not in used_src_jnts
                 ]
+                if not queue:
+                    continue
                 orig = queue[0]
                 used_src_jnts.add(orig)
             jtype = int(converted.jnt_type[row])
@@ -242,9 +248,8 @@ class IndexMapping:
             cv, sv = int(converted.jnt_dofadr[row]), int(reference.jnt_dofadr[orig])
             conv_to_src_qpos[cq : cq + q_w] = np.arange(sq, sq + q_w)
             conv_to_src_qvel[cv : cv + v_w] = np.arange(sv, sv + v_w)
-
-        src_to_conv_qpos = np.argsort(conv_to_src_qpos)
-        src_to_conv_qvel = np.argsort(conv_to_src_qvel)
+            src_to_conv_qpos[sq : sq + q_w] = np.arange(cq, cq + q_w)
+            src_to_conv_qvel[sv : sv + v_w] = np.arange(cv, cv + v_w)
 
         if converted.nu == 0:
             conv_to_src_ctrl = np.empty(0, dtype=np.intp)

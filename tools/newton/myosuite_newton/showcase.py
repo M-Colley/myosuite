@@ -20,6 +20,7 @@ import mujoco_warp as mjwarp
 import newton
 import numpy as np
 import warp as wp
+from newton.sensors import SensorTactile
 from newton.solvers import SolverImplicitMPM, SolverMuJoCo, SolverVBD
 from newton.solvers.experimental.coupled import SolverCoupledProxy
 
@@ -216,6 +217,94 @@ class ClosedLoopSandWalkResult:
             "sand_forward_traj": self.sand_forward_traj,
             "rigid_pelvis_z_traj": self.rigid_pelvis_z_traj,
             "sand_pelvis_z_traj": self.sand_pelvis_z_traj,
+        }
+
+
+@dataclass(frozen=True)
+class HandTactileCondition:
+    """Single object hydroelastic stiffness sweep from ``MyoHand`` + ``SensorTactile``."""
+
+    label: str
+    pad_kh_pa_per_m: float
+    object_kh_pa_per_m: float
+    theoretical_pad_share: float
+    activation_levels: list[float]
+    flexor_tension_n: list[float]
+    per_digit_peak_mm: dict[str, list[float]]
+    per_digit_hit_count: dict[str, list[int]]
+    per_digit_contact_area_mm2: dict[str, list[float]]
+    final_maps_mm: dict[str, np.ndarray]
+
+    def summary_dict(self) -> dict[str, Any]:
+        """Return JSON-serializable scalar and trajectory tactile metrics."""
+        return {
+            "label": self.label,
+            "pad_kh_pa_per_m": self.pad_kh_pa_per_m,
+            "object_kh_pa_per_m": self.object_kh_pa_per_m,
+            "theoretical_pad_share": self.theoretical_pad_share,
+            "activation_levels": self.activation_levels,
+            "flexor_tension_n": self.flexor_tension_n,
+            "per_digit_peak_mm": self.per_digit_peak_mm,
+            "per_digit_hit_count": self.per_digit_hit_count,
+            "per_digit_contact_area_mm2": self.per_digit_contact_area_mm2,
+        }
+
+
+@dataclass(frozen=True)
+class HandTactileBatchPoint:
+    """Batched CUDA-graphed throughput point for ``SolverMuJoCo`` + ``SensorTactile``."""
+
+    num_worlds: int
+    total_taxels: int
+    phys_only_env_substeps_per_s: float
+    phys_plus_tactile_rl_50hz_env_substeps_per_s: float
+    phys_plus_tactile_dense_250hz_env_substeps_per_s: float
+    rl_50hz_overhead_pct: float
+    dense_250hz_overhead_pct: float
+    dense_250hz_million_taxels_per_s: float
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return JSON-serializable batched scaling metrics."""
+        return {
+            "num_worlds": self.num_worlds,
+            "total_taxels": self.total_taxels,
+            "phys_only_env_substeps_per_s": self.phys_only_env_substeps_per_s,
+            "phys_plus_tactile_rl_50hz_env_substeps_per_s": (
+                self.phys_plus_tactile_rl_50hz_env_substeps_per_s
+            ),
+            "phys_plus_tactile_dense_250hz_env_substeps_per_s": (
+                self.phys_plus_tactile_dense_250hz_env_substeps_per_s
+            ),
+            "rl_50hz_overhead_pct": self.rl_50hz_overhead_pct,
+            "dense_250hz_overhead_pct": self.dense_250hz_overhead_pct,
+            "dense_250hz_million_taxels_per_s": self.dense_250hz_million_taxels_per_s,
+        }
+
+
+@dataclass(frozen=True)
+class HandTactileGraspResult:
+    """Aggregated ``MyoHand`` + ``SensorTactile`` hydroelastic fingertip grasp result."""
+
+    env_id: str
+    num_muscles: int
+    digits: tuple[str, ...]
+    taxel_grid_shape: tuple[int, int]
+    taxels_per_hand: int
+    substep_dt: float
+    conditions: tuple[HandTactileCondition, ...]
+    batch_scaling: tuple[HandTactileBatchPoint, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return JSON-serializable tactile showcase metrics."""
+        return {
+            "env_id": self.env_id,
+            "num_muscles": self.num_muscles,
+            "digits": list(self.digits),
+            "taxel_grid_shape": list(self.taxel_grid_shape),
+            "taxels_per_hand": self.taxels_per_hand,
+            "substep_dt": self.substep_dt,
+            "conditions": [c.summary_dict() for c in self.conditions],
+            "batch_scaling": [b.to_dict() for b in self.batch_scaling],
         }
 
 
@@ -1535,6 +1624,569 @@ def render_showcase_figures(
     return hand_fig_path, leg_fig_path
 
 
+def _quat_from_z_axis(z_dir: np.ndarray) -> wp.quat:
+    z = z_dir / np.linalg.norm(z_dir)
+    ref = np.array([1.0, 0.0, 0.0]) if abs(z[0]) < 0.8 else np.array([0.0, 1.0, 0.0])
+    x = np.cross(ref, z)
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    rot_mat = np.column_stack([x, y, z])
+    q_mj = np.zeros(4)
+    mujoco.mju_mat2Quat(q_mj, rot_mat.ravel())
+    return wp.quat(float(q_mj[1]), float(q_mj[2]), float(q_mj[3]), float(q_mj[0]))
+
+
+def run_hand_tactile_grasp_showcase(
+    *,
+    object_stiffnesses_pa_per_m: Sequence[tuple[str, float]] = (
+        ("compliant_handle_1e8", 1.0e8),
+        ("rigid_handle_4e8", 4.0e8),
+    ),
+    activation_levels: Sequence[float] = (0.0, 0.25, 0.50, 0.75, 1.0),
+    substeps_per_level: int = 70,
+    substep_dt: float = 0.002,
+    taxel_grid_shape: tuple[int, int] = (15, 15),
+    batch_world_counts: Sequence[int] = (1, 16, 64, 256),
+    device: str = "cuda:0",
+) -> HandTactileGraspResult:
+    """Measure GPU hydroelastic fingertip tactile sensing (``SensorTactile``) on 39-muscle ``MyoHand``."""
+    env_id = "myoHandObjHoldFixed-v0"
+    env = make_env(env_id)
+    env.reset(seed=0)
+    qpos_init = env.unwrapped.data.qpos.copy()
+    env.close()
+
+    xml_path, _ = resolve_env_xml(env_id)
+    raw_xml = Path(xml_path).read_text(encoding="utf-8")
+    root = ET.fromstring(raw_xml)
+    wb = root.find("worldbody")
+    if wb is not None:
+        for b in list(wb.findall("body")):
+            if b.attrib.get("name") in ("object", "goal"):
+                wb.remove(b)
+    for tag in ("sensor", "contact", "tendon", "equality"):
+        for elem in list(root.findall(tag)):
+            for child in list(elem):
+                if "object" in ET.tostring(child, encoding="unicode"):
+                    elem.remove(child)
+
+    clean_xml = ET.tostring(root, encoding="unicode")
+    mj_hand = mujoco.MjModel.from_xml_string(clean_xml)
+    prepped_xml = prepare_scene_xml(clean_xml, mj_hand)
+
+    act_names = [mj_hand.actuator(i).name for i in range(mj_hand.nu)]
+    ctrl_src = np.zeros(mj_hand.nu, dtype=np.float32)
+    for i, nm in enumerate(act_names):
+        if any(nm.startswith(p) for p in ("FDS", "FDP", "FPL", "OP")):
+            ctrl_src[i] = 0.90
+        elif nm in ("ECRL", "ECRB", "FCR", "FCU", "PT"):
+            ctrl_src[i] = 0.30
+    flex_act_idx = [
+        i
+        for i, nm in enumerate(act_names)
+        if any(nm.startswith(p) for p in ("FDS", "FDP", "FPL"))
+    ]
+
+    # Align fingertip pads to the palmar contact normals at mid-grasp.
+    d_mid = mujoco.MjData(mj_hand)
+    d_mid.qpos[:] = qpos_init[: mj_hand.nq]
+    d_mid.ctrl[:] = ctrl_src * 0.65
+    for _ in range(105):
+        mujoco.mj_step(mj_hand, d_mid)
+    mc_id = mj_hand.body("thirdmc").id
+    r_mc = d_mid.xmat[mc_id].reshape(3, 3)
+    p_mc = d_mid.xpos[mc_id]
+
+    bar_local = np.array([-0.004, -0.036, -0.045])
+    bar_radius = 0.022
+    bar_half_len = 0.040
+    q_cyl = wp.quat_from_axis_angle(wp.vec3(0.0, 1.0, 0.0), float(np.pi / 2.0))
+
+    pad_kh = 1.0e8
+    pad_half = (0.0075, 0.010, 0.005)
+    pad_cfg = newton.ModelBuilder.ShapeConfig(
+        is_hydroelastic=True,
+        kh=pad_kh,
+        gap=0.0,
+        margin=0.0,
+        density=0.0,
+        mu=1.0,
+        sdf_target_voxel_size=0.0008,
+        sdf_narrow_band_range=(-0.006, 0.006),
+    )
+    digit_specs = (
+        ("thumb", "distal_thumb", np.array([0.005, -0.009, -0.0035])),
+        ("index", "distph2", np.array([0.001, -0.008, 0.0])),
+        ("middle", "distph3", np.array([0.0013, -0.009, -0.002])),
+        ("ring", "distph4", np.array([0.0, -0.01, -0.002])),
+        ("little", "distph5", np.array([-0.0002, -0.009, -0.002])),
+    )
+    digit_names = tuple(d[0] for d in digit_specs)
+
+    nx, ny = taxel_grid_shape
+    xs = np.linspace(-pad_half[0] * 0.85, pad_half[0] * 0.85, nx)
+    ys = np.linspace(-pad_half[1] * 0.85, pad_half[1] * 0.85, ny)
+    dx_mm = float((xs[1] - xs[0]) * 1000.0) if nx > 1 else 1.0
+    dy_mm = float((ys[1] - ys[0]) * 1000.0) if ny > 1 else 1.0
+    taxel_area_mm2 = dx_mm * dy_mm
+    gx_t, gy_t = np.meshgrid(xs, ys, indexing="ij")
+    taxel_pts = np.column_stack(
+        [gx_t.ravel(), gy_t.ravel(), np.full(gx_t.size, pad_half[2])]
+    )
+    taxel_nrm = np.tile([0.0, 0.0, 1.0], (len(taxel_pts), 1))
+
+    def _build_template(obj_kh: float) -> tuple[newton.ModelBuilder, list[str]]:
+        obj_cfg = newton.ModelBuilder.ShapeConfig(
+            is_hydroelastic=True,
+            kh=float(obj_kh),
+            gap=0.0,
+            margin=0.0,
+            density=0.0,
+            mu=1.0,
+            sdf_target_voxel_size=0.0012,
+            sdf_narrow_band_range=(-0.008, 0.008),
+        )
+        builder = newton.ModelBuilder()
+        SolverMuJoCo.register_custom_attributes(builder)
+        builder.default_shape_cfg.gap = 0.0
+        builder.add_mjcf(
+            prepped_xml,
+            ignore_names=["floor"],
+            ctrl_direct=True,
+            parse_sites=True,
+            enable_self_collisions=True,
+        )
+        nb_mc = next(
+            i for i, lbl in enumerate(builder.body_label) if lbl.endswith("/thirdmc")
+        )
+        builder.add_shape_cylinder(
+            nb_mc,
+            xform=wp.transform(tuple(float(v) for v in bar_local), q_cyl),
+            radius=bar_radius,
+            half_height=bar_half_len,
+            cfg=obj_cfg,
+            label="grip_dynamometer",
+        )
+        pad_labels: list[str] = []
+        for dname, bname, cap_pos in digit_specs:
+            bid_mj = mj_hand.body(bname).id
+            pos_w = d_mid.xpos[bid_mj]
+            r_w = d_mid.xmat[bid_mj].reshape(3, 3)
+            rel_mc = r_mc.T @ (pos_w - p_mc)
+            axis_pt_mc = np.array(
+                [
+                    np.clip(
+                        rel_mc[0],
+                        bar_local[0] - bar_half_len,
+                        bar_local[0] + bar_half_len,
+                    ),
+                    bar_local[1],
+                    bar_local[2],
+                ]
+            )
+            axis_pt_w = p_mc + r_mc @ axis_pt_mc
+            dir_local = r_w.T @ (axis_pt_w - pos_w)
+            dir_local /= np.linalg.norm(dir_local)
+            q_pad = _quat_from_z_axis(dir_local)
+            p_pad = cap_pos + 0.006 * dir_local
+            nb = next(
+                i
+                for i, lbl in enumerate(builder.body_label)
+                if lbl.endswith(f"/{bname}")
+            )
+            builder.add_shape_box(
+                nb,
+                xform=wp.transform(tuple(float(v) for v in p_pad), q_pad),
+                hx=pad_half[0],
+                hy=pad_half[1],
+                hz=pad_half[2],
+                cfg=pad_cfg,
+                label=f"{dname}_pad",
+            )
+            pad_labels.append(f"{dname}_pad")
+        return builder, pad_labels
+
+    conditions: list[HandTactileCondition] = []
+    for label, obj_kh in object_stiffnesses_pa_per_m:
+        tmpl, pad_labels = _build_template(obj_kh)
+        model = tmpl.finalize(device=device)
+        pipeline = newton.CollisionPipeline(model)
+        sensor = SensorTactile(
+            model,
+            pipeline,
+            pad_labels,
+            taxel_pts,
+            taxel_nrm,
+            counterpart_shapes="grip_dynamometer",
+        )
+        solver = SolverMuJoCo(
+            model,
+            integrator="euler",
+            solver="newton",
+            iterations=20,
+            ls_iterations=20,
+            njmax=1024,
+            nconmax=1024,
+        )
+        solref_np = solver.mjw_model.geom_solref.numpy().copy()
+        solref_np[:, :, 0] = 0.011
+        solver.mjw_model.geom_solref.assign(solref_np)
+
+        mapping = IndexMapping.build(mj_hand, model, solver)
+        state_0, state_1 = model.state(), model.state()
+        q_init = solver.mjw_data.qpos.numpy().copy()
+        q_init[:, mapping.src_to_conv_qpos] = qpos_init[: mj_hand.nq]
+        solver.mjw_data.qpos.assign(q_init)
+        with solver._scoped_mujoco_warp_execution():
+            mjwarp.fwd_position(solver.mjw_model, solver.mjw_data, factorize=False)
+            mjwarp.fwd_velocity(solver.mjw_model, solver.mjw_data)
+            mjwarp.fwd_actuation(solver.mjw_model, solver.mjw_data)
+        solver._update_newton_state(model, state_0, solver.mjw_data, state_prev=state_0)
+        model.joint_q.assign(state_0.joint_q)
+        newton.eval_fk(model, state_0.joint_q, state_0.joint_qd, state_0)
+
+        control = model.control()
+        contacts = newton.Contacts(0, 0, device=device)
+        acc = NewtonAccessor(_SimContext(mj_hand, solver, mapping, 1, substep_dt))
+
+        tensions: list[float] = []
+        peaks: dict[str, list[float]] = {d: [] for d in digit_names}
+        hits: dict[str, list[int]] = {d: [] for d in digit_names}
+        areas: dict[str, list[float]] = {d: [] for d in digit_names}
+        final_maps: dict[str, np.ndarray] = {}
+
+        for level in activation_levels:
+            control.mujoco.ctrl.assign(
+                (ctrl_src * float(level))[mapping.conv_to_src_ctrl]
+            )
+            for _ in range(substeps_per_level):
+                state_0.clear_forces()
+                solver.step(state_0, state_1, control, contacts, substep_dt)
+                state_0, state_1 = state_1, state_0
+            sensor.update(state_0)
+            def_mm = sensor.deformation.numpy() * 1000.0
+            stat = sensor.status.numpy()
+            tensions.append(float(np.sum(-acc.muscle_force()[0, flex_act_idx])))
+            for d_idx, dname in enumerate(digit_names):
+                hit_mask = stat[d_idx] == SensorTactile.Status.HIT
+                peaks[dname].append(float(def_mm[d_idx].max()))
+                h_cnt = int(np.sum(hit_mask))
+                hits[dname].append(h_cnt)
+                areas[dname].append(round(h_cnt * taxel_area_mm2, 2))
+                final_maps[dname] = def_mm[d_idx].reshape(nx, ny).copy()
+
+        conditions.append(
+            HandTactileCondition(
+                label=label,
+                pad_kh_pa_per_m=pad_kh,
+                object_kh_pa_per_m=float(obj_kh),
+                theoretical_pad_share=float(obj_kh / (pad_kh + obj_kh)),
+                activation_levels=[float(x) for x in activation_levels],
+                flexor_tension_n=tensions,
+                per_digit_peak_mm=peaks,
+                per_digit_hit_count=hits,
+                per_digit_contact_area_mm2=areas,
+                final_maps_mm=final_maps,
+            )
+        )
+
+    batch_points: list[HandTactileBatchPoint] = []
+    ref_kh = float(object_stiffnesses_pa_per_m[-1][1])
+    taxels_per_hand = len(digit_names) * nx * ny
+    for n_worlds in batch_world_counts:
+        tmpl, _ = _build_template(ref_kh)
+        b_rep = newton.ModelBuilder()
+        SolverMuJoCo.register_custom_attributes(b_rep)
+        b_rep.default_shape_cfg.gap = 0.0
+        b_rep.replicate(tmpl, int(n_worlds), spacing=(0.6, 0.6, 0.0))
+        m_rep = b_rep.finalize(device=device)
+        pipe_rep = newton.CollisionPipeline(m_rep)
+        sens_rep = SensorTactile(
+            m_rep,
+            pipe_rep,
+            "*_pad",
+            taxel_pts,
+            taxel_nrm,
+            counterpart_shapes="*grip_dynamometer",
+        )
+        sol_rep = SolverMuJoCo(
+            m_rep,
+            integrator="euler",
+            solver="newton",
+            iterations=20,
+            ls_iterations=20,
+            njmax=1024,
+            nconmax=1024,
+        )
+        solref_np = sol_rep.mjw_model.geom_solref.numpy().copy()
+        solref_np[:, :, 0] = 0.011
+        sol_rep.mjw_model.geom_solref.assign(solref_np)
+
+        map_rep = IndexMapping.build(mj_hand, m_rep, sol_rep)
+        s0, s1 = m_rep.state(), m_rep.state()
+        q_init = sol_rep.mjw_data.qpos.numpy().copy()
+        q_init[:, map_rep.src_to_conv_qpos] = qpos_init[: mj_hand.nq]
+        sol_rep.mjw_data.qpos.assign(q_init)
+        with sol_rep._scoped_mujoco_warp_execution():
+            mjwarp.fwd_position(sol_rep.mjw_model, sol_rep.mjw_data, factorize=False)
+        sol_rep._update_newton_state(m_rep, s0, sol_rep.mjw_data, state_prev=s0)
+        ctrl_rep = m_rep.control()
+        ctrl_rep.mujoco.ctrl.assign(
+            np.tile((ctrl_src * 0.85)[map_rep.conv_to_src_ctrl], int(n_worlds))
+        )
+        ct_rep = newton.Contacts(0, 0, device=device)
+
+        for _ in range(80):
+            s0.clear_forces()
+            sol_rep.step(s0, s1, ctrl_rep, ct_rep, substep_dt)
+            s0, s1 = s1, s0
+        sens_rep.update(s0)
+
+        # Capture three 10-substep (1 RL control step at 50 Hz) CUDA graphs:
+        # bare physics, physics + 50 Hz RL tactile, and physics + 250 Hz dense tactile.
+        with wp.ScopedDevice(m_rep.device), wp.ScopedCapture() as cap_phys:
+            for _ in range(5):
+                s0.clear_forces()
+                sol_rep.step(s0, s1, ctrl_rep, ct_rep, substep_dt)
+                s1.clear_forces()
+                sol_rep.step(s1, s0, ctrl_rep, ct_rep, substep_dt)
+
+        with wp.ScopedDevice(m_rep.device), wp.ScopedCapture() as cap_rl:
+            for _ in range(5):
+                s0.clear_forces()
+                sol_rep.step(s0, s1, ctrl_rep, ct_rep, substep_dt)
+                s1.clear_forces()
+                sol_rep.step(s1, s0, ctrl_rep, ct_rep, substep_dt)
+            sens_rep.update(s0)
+
+        with wp.ScopedDevice(m_rep.device), wp.ScopedCapture() as cap_dense:
+            for _ in range(5):
+                s0.clear_forces()
+                sol_rep.step(s0, s1, ctrl_rep, ct_rep, substep_dt)
+                s1.clear_forces()
+                sol_rep.step(s1, s0, ctrl_rep, ct_rep, substep_dt)
+                sens_rep.update(s0)
+
+        n_warmup = 10
+        n_launches = max(40, 240 // max(1, int(n_worlds)))
+
+        def _bench_graph(
+            graph: Any,
+            *,
+            dev: Any = m_rep.device,
+            warmup: int = n_warmup,
+            launches: int = n_launches,
+        ) -> float:
+            for _ in range(warmup):
+                with wp.ScopedDevice(dev):
+                    wp.capture_launch(graph)
+            wp.synchronize()
+            t0 = time.perf_counter()
+            for _ in range(launches):
+                with wp.ScopedDevice(dev):
+                    wp.capture_launch(graph)
+            wp.synchronize()
+            return time.perf_counter() - t0
+
+        el_phys = _bench_graph(cap_phys.graph)
+        el_rl = _bench_graph(cap_rl.graph)
+        el_dense = _bench_graph(cap_dense.graph)
+
+        total_env_substeps = n_launches * 10 * int(n_worlds)
+        sps_phys = total_env_substeps / el_phys
+        sps_rl = total_env_substeps / el_rl
+        sps_dense = total_env_substeps / el_dense
+        dense_m_taxels = (n_launches * 5 * int(n_worlds) * taxels_per_hand) / (
+            el_dense * 1.0e6
+        )
+        batch_points.append(
+            HandTactileBatchPoint(
+                num_worlds=int(n_worlds),
+                total_taxels=int(n_worlds) * taxels_per_hand,
+                phys_only_env_substeps_per_s=round(sps_phys, 1),
+                phys_plus_tactile_rl_50hz_env_substeps_per_s=round(sps_rl, 1),
+                phys_plus_tactile_dense_250hz_env_substeps_per_s=round(sps_dense, 1),
+                rl_50hz_overhead_pct=round((el_rl / el_phys - 1.0) * 100.0, 2),
+                dense_250hz_overhead_pct=round((el_dense / el_phys - 1.0) * 100.0, 2),
+                dense_250hz_million_taxels_per_s=round(dense_m_taxels, 2),
+            )
+        )
+
+    return HandTactileGraspResult(
+        env_id=env_id,
+        num_muscles=mj_hand.nu,
+        digits=digit_names,
+        taxel_grid_shape=taxel_grid_shape,
+        taxels_per_hand=taxels_per_hand,
+        substep_dt=substep_dt,
+        conditions=tuple(conditions),
+        batch_scaling=tuple(batch_points),
+    )
+
+
+def render_hand_tactile_figure(
+    tactile_res: HandTactileGraspResult,
+    out_dir: Path,
+) -> Path:
+    """Render publication-quality figure for the ``MyoHand`` + ``SensorTactile`` showcase."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(
+        {
+            "font.size": 10,
+            "axes.titlesize": 11,
+            "axes.labelsize": 10,
+            "legend.fontsize": 8.5,
+            "figure.titlesize": 13,
+        }
+    )
+
+    fig = plt.figure(figsize=(14.5, 8.6), constrained_layout=True)
+    outer = fig.add_gridspec(2, 1, height_ratios=[1.05, 1.15])
+    top_gs = outer[0].subgridspec(1, 5, wspace=0.18)
+    bot_gs = outer[1].subgridspec(1, 2, wspace=0.22)
+    fig.suptitle(
+        "MyoSuite + Newton 1.9.0 Hydroelastic Fingertip Tactile Sensing: 39-Muscle MyoHand + SensorTactile (1,125 Taxels/Hand)",
+        fontweight="bold",
+    )
+
+    rigid_cond = tactile_res.conditions[-1]
+    vmax = max(
+        0.5,
+        max(float(m.max()) for m in rigid_cond.final_maps_mm.values()),
+    )
+    digit_order = ("index", "middle", "ring", "little", "thumb")
+    im_ref = None
+    for idx, dname in enumerate(digit_order):
+        ax = fig.add_subplot(top_gs[0, idx])
+        tmap = rigid_cond.final_maps_mm[dname]
+        im_ref = ax.imshow(
+            tmap.T,
+            origin="lower",
+            cmap="inferno",
+            vmin=0.0,
+            vmax=vmax,
+            extent=[-6.4, 6.4, -8.5, 8.5],
+            aspect="equal",
+        )
+        pk = rigid_cond.per_digit_peak_mm[dname][-1]
+        area = rigid_cond.per_digit_contact_area_mm2[dname][-1]
+        ax.set_title(f"{dname.title()}\npeak={pk:.2f} mm | {area:.0f} mm²")
+        ax.set_xlabel("u (mm)")
+        if idx == 0:
+            ax.set_ylabel("v (mm)")
+    if im_ref is not None:
+        cbar = fig.colorbar(
+            im_ref, ax=fig.axes[:5], location="right", shrink=0.88, pad=0.02
+        )
+        cbar.set_label("Normal Skin Deformation (mm)")
+
+    ax_b = fig.add_subplot(bot_gs[0, 0])
+    styles = {
+        "compliant_handle_1e8": ("--", "s"),
+        "rigid_handle_4e8": ("-", "o"),
+    }
+    digit_colors = {"index": "#0072B2", "middle": "#D55E00", "ring": "#009E73"}
+    for cond in tactile_res.conditions:
+        ls, mk = styles.get(cond.label, ("-", "o"))
+        share_pct = round(cond.theoretical_pad_share * 100.0)
+        for dname in ("index", "middle"):
+            ax_b.plot(
+                cond.flexor_tension_n,
+                cond.per_digit_peak_mm[dname],
+                linestyle=ls,
+                marker=mk,
+                lw=2.2,
+                color=digit_colors[dname],
+                label=f"{dname.title()} | kh_obj={cond.object_kh_pa_per_m:.0e} ({share_pct}% share)",
+            )
+    ax_b.set_xlabel("Sum of Hill Flexor Active Forces (N)")
+    ax_b.set_ylabel("Peak Hydroelastic Skin Deformation (mm)")
+    ax_b.set_title("B. Grip-Force Tactile Indentation & Hydroelastic Pressure Law")
+    ax_b.grid(True, alpha=0.3)
+    ax_b.legend(loc="upper left")
+
+    ax_c = fig.add_subplot(bot_gs[0, 1])
+    if tactile_res.batch_scaling:
+        xs_w = np.arange(len(tactile_res.batch_scaling))
+        w_bar = 0.26
+        phys_k = [
+            b.phys_only_env_substeps_per_s / 1000.0 for b in tactile_res.batch_scaling
+        ]
+        rl_k = [
+            b.phys_plus_tactile_rl_50hz_env_substeps_per_s / 1000.0
+            for b in tactile_res.batch_scaling
+        ]
+        dense_k = [
+            b.phys_plus_tactile_dense_250hz_env_substeps_per_s / 1000.0
+            for b in tactile_res.batch_scaling
+        ]
+        ax_c.bar(
+            xs_w - w_bar,
+            phys_k,
+            width=w_bar,
+            color="#4C72B0",
+            label="SolverMuJoCo Only",
+        )
+        ax_c.bar(
+            xs_w,
+            rl_k,
+            width=w_bar,
+            color="#009E73",
+            label="+ SensorTactile (50 Hz RL rate)",
+        )
+        ax_c.bar(
+            xs_w + w_bar,
+            dense_k,
+            width=w_bar,
+            color="#D55E00",
+            label="+ SensorTactile (250 Hz dense)",
+        )
+        for i, b in enumerate(tactile_res.batch_scaling):
+            ax_c.text(
+                i,
+                rl_k[i] + max(phys_k) * 0.045,
+                f"{b.rl_50hz_overhead_pct:+.1f}%",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+                color="#00664B",
+                fontweight="bold",
+            )
+            ax_c.text(
+                i + w_bar + 0.05,
+                dense_k[i] + max(phys_k) * 0.015,
+                f"{b.dense_250hz_million_taxels_per_s:.0f}M/s",
+                ha="center",
+                va="bottom",
+                fontsize=7.8,
+                color="#993D00",
+            )
+        ax_c.set_ylim(0.0, max(phys_k) * 1.15)
+        ax_c.set_xticks(xs_w)
+        ax_c.set_xticklabels(
+            [
+                f"{b.num_worlds} envs\n({b.total_taxels // 1000}k taxels)"
+                if b.total_taxels >= 10000
+                else f"{b.num_worlds} envs\n({b.total_taxels} taxels)"
+                for b in tactile_res.batch_scaling
+            ]
+        )
+    ax_c.set_ylabel("CUDA-Graphed Throughput (k env-substeps/s)")
+    ax_c.set_title("C. Batched GPU Scaling (1,125 Taxels/Hand; RTX 4070 Ti SUPER)")
+    ax_c.grid(True, axis="y", alpha=0.3)
+    ax_c.legend(loc="upper left")
+
+    tactile_fig_path = out_dir / "newton_showcase_hand_tactile.png"
+    fig.savefig(tactile_fig_path, dpi=240)
+    plt.close(fig)
+    return tactile_fig_path
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """CLI entry point for coupled Newton + MyoSuite multi-physics showcases."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -1546,15 +2198,38 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument("--device", type=str, default="cuda:0")
     parser.add_argument("--skip-walk-policy", action="store_true")
+    parser.add_argument("--skip-tactile", action="store_true")
+    parser.add_argument("--tactile-only", action="store_true")
     args = parser.parse_args(argv)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = args.out_dir / "showcase_results.json"
+    if args.tactile_only:
+        tactile_res = run_hand_tactile_grasp_showcase(device=args.device)
+        tactile_fig = render_hand_tactile_figure(tactile_res, args.out_dir)
+        existing: dict[str, Any] = (
+            json.loads(json_path.read_text(encoding="utf-8"))
+            if json_path.exists()
+            else {}
+        )
+        existing["hand_tactile_grasp"] = tactile_res.to_dict()
+        existing.setdefault("figures", {})["hand_tactile_png"] = str(tactile_fig)
+        json_path.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+        print(f"Saved tactile showcase metrics to {json_path}")
+        print(f"Saved tactile figure to {tactile_fig}")
+        return
+
     hand_res = run_hand_soft_object_showcase(device=args.device)
     leg_res = run_leg_granular_sand_showcase(device=args.device)
     walk_res = (
         None
         if args.skip_walk_policy
         else run_closed_loop_sand_walk_showcase(device=args.device)
+    )
+    tactile_res = (
+        None
+        if args.skip_tactile
+        else run_hand_tactile_grasp_showcase(device=args.device)
     )
     hand_fig, leg_fig = render_showcase_figures(
         hand_res, leg_res, walk_res, args.out_dir
@@ -1570,8 +2245,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     }
     if walk_res is not None:
         payload["closed_loop_sand_walk"] = walk_res.to_dict()
+    if tactile_res is not None:
+        tactile_fig = render_hand_tactile_figure(tactile_res, args.out_dir)
+        payload["hand_tactile_grasp"] = tactile_res.to_dict()
+        payload["figures"]["hand_tactile_png"] = str(tactile_fig)
 
-    json_path = args.out_dir / "showcase_results.json"
     json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(f"Saved showcase metrics to {json_path}")
     print(f"Saved figures to {hand_fig} and {leg_fig}")
