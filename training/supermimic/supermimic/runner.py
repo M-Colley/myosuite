@@ -61,6 +61,8 @@ from supermimic.networks import (
 from supermimic.optim import MuonAdam, gated_step
 from supermimic.supertrack import (
     LossBalancer,
+    decay_rollout_grads,
+    smoothness_penalty,
     supertrack_tracking_terms,
     target_rate_penalty,
     wm_window_l1_terms,
@@ -355,6 +357,8 @@ class SuperMimicRunner:
         "rf_heads",
         "rf_registers",
         "rf_muscle_dim",
+        "rf_readout_hidden",
+        "rf_readout_fold_heads",
     )
 
     def _resolved_wm_kind(self) -> str:
@@ -372,6 +376,8 @@ class SuperMimicRunner:
             "heads": c.rf_heads,
             "registers": c.rf_registers,
             "muscle_dim": c.rf_muscle_dim,
+            "readout_hidden": c.rf_readout_hidden,
+            "readout_fold_heads": c.rf_readout_fold_heads,
         }
         self.wm = WorldModel(
             self.nq,
@@ -647,6 +653,18 @@ class SuperMimicRunner:
             w = self._mirror_windows(w, int(c.wm_batch * c.wm_mirror))
         S_hat = self.wm_rollout(w["s"], w["act"], w["a"])
         loss, e_last, e_touch = self.wm_err(S_hat, w["s1"], w["touch1"], w["mask"])
+        if c.wm_smooth_w > 0:
+            s0 = unflatten_body(w["s"][:, 0], self.nq)
+            act0 = w["act"][:, 0]
+            act1, _ = self.muscle.step(act0, w["a"][:, 0])
+            x0 = self.wm.in_norm(self.wm.inputs(s0, act0, act1)).detach()
+            loss = loss + c.wm_smooth_w * smoothness_penalty(
+                lambda z: networks.run_mlp(self.wm.net, z),
+                x0,
+                eps=c.wm_smooth_eps,
+                n_dirs=c.wm_smooth_dirs,
+                keep=w["mask"][:, 0] > 0,
+            )
         self.opt_wm.zero_grad(set_to_none=True)
         loss.backward()
         nn.utils.clip_grad_norm_(self.wm.parameters(), c.grad_clip)
@@ -735,6 +753,12 @@ class SuperMimicRunner:
             Ss.append(S), As.append(a_last), Fs.append(f)
             if c.use_critic:
                 X[t] = x
+            if c.bptt_decay != 1.0 and t < HZ - 1:
+                S = decay_rollout_grads(S, c.bptt_decay)
+                hist = [
+                    None if xh is None else decay_rollout_grads(xh, c.bptt_decay)
+                    for xh in hist
+                ]
 
         def flat(xs):
             return torch.stack(xs).flatten(0, 1)

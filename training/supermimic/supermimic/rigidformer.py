@@ -215,10 +215,16 @@ class RigidFormerBackbone(nn.Module):
         muscle_dim: int = 32,
         ffn_mult: float = 2.0,
         max_freq: float = 10.0,
+        readout_hidden: int = 0,
+        readout_fold_heads: bool = False,
     ) -> None:
         super().__init__()
         if registers < 1:
             raise ValueError("registers must be >= 1")
+        if readout_hidden < 0:
+            raise ValueError(f"readout_hidden must be >= 0, got {readout_hidden}")
+        if readout_fold_heads and readout_hidden <= 0:
+            raise ValueError("readout_fold_heads requires readout_hidden > 0")
         self.nq = nq
         self.num_muscles = num_muscles
         self.root_out = root_out
@@ -228,6 +234,8 @@ class RigidFormerBackbone(nn.Module):
         self.heads = heads
         self.registers = registers
         self.kin = kin
+        self.readout_hidden = readout_hidden
+        self.readout_fold_heads = readout_fold_heads
 
         hd = dim // heads
         rope_dim = (hd // 6) * 6
@@ -315,7 +323,16 @@ class RigidFormerBackbone(nn.Module):
                 for _ in range(layers)
             ]
         )
-        self.out_norm = nn.RMSNorm(dim, eps=1e-6)
+        if readout_hidden > 0:
+            self.out_norm: nn.RMSNorm | None = None
+            self.head_norm: nn.RMSNorm | None = nn.RMSNorm(2 * dim, eps=1e-6)
+            self.head_w12: nn.Linear | None = nn.Linear(2 * dim, 2 * readout_hidden)
+            self.head_w3: nn.Linear | None = nn.Linear(readout_hidden, dim)
+        else:
+            self.out_norm = nn.RMSNorm(dim, eps=1e-6)
+            self.head_norm = None
+            self.head_w12 = None
+            self.head_w3 = None
         self.root_head = nn.Linear(dim, root_out)
         self.joint_head = nn.Linear(dim, joint_out)
         self.joint_bias = nn.Parameter(torch.zeros(nq, joint_out))
@@ -326,12 +343,14 @@ class RigidFormerBackbone(nn.Module):
                 nn.init.zeros_(head.bias)
 
     def hidden_matrices(self) -> list[nn.Parameter]:
-        """2D Transformer block matrices optimized with Muon when ``wm_opt='muon'``."""
+        """2D Transformer block and readout MLP matrices optimized with Muon when ``wm_opt='muon'``."""
         mats: list[nn.Parameter] = []
         for blk in self.blocks:
             mats.extend(
                 [blk.qkvg.weight, blk.proj.weight, blk.w12.weight, blk.w3.weight]
             )
+        if self.head_w12 is not None and self.head_w3 is not None:
+            mats.extend([self.head_w12.weight, self.head_w3.weight])
         return mats
 
     def raw_inputs(
@@ -443,13 +462,60 @@ class RigidFormerBackbone(nn.Module):
             cos, sin = self.rope(torch.cat((rope_body, reg_pos), dim=1))
 
         bias = self.hop_bias(self.rel_idx).permute(2, 0, 1).unsqueeze(0)
+        h0 = tokens
         for blk in self.blocks:
             tokens = blk(tokens, cos=cos, sin=sin, bias=bias, ctx=ctx)
-        tokens = self.out_norm(tokens)
 
-        root_y = self.root_head(tokens[:, 0])
-        j_tok = tokens[:, self.joint_body_idx]
-        j_y = self.joint_head(j_tok) + self.joint_bias.unsqueeze(0)
+        if (
+            self.head_norm is not None
+            and self.head_w12 is not None
+            and self.head_w3 is not None
+        ):
+            u, gate = self.head_w12(
+                self.head_norm(torch.cat((h0, tokens), dim=-1))
+            ).chunk(2, dim=-1)
+            act = F.silu(gate) * u
+            if self.readout_fold_heads:
+                w3_w, w3_b = self.head_w3.weight, self.head_w3.bias
+
+                def _folded(head: nn.Linear, x_act: torch.Tensor) -> torch.Tensor:
+                    w = head.weight @ w3_w
+                    b = head.bias.to(w.dtype) + (head.weight @ w3_b).to(w.dtype)
+                    return F.linear(x_act.to(w.dtype), w, b)
+
+                root_y = _folded(self.root_head, act[:, 0])
+                j_y = _folded(
+                    self.joint_head, act[:, self.joint_body_idx]
+                ) + self.joint_bias.unsqueeze(0)
+                touch_y = (
+                    _folded(self.touch_head, act[:, self.num_bodies])
+                    if self.touch_head is not None
+                    else None
+                )
+            else:
+                tokens = self.head_w3(act)
+                root_y = self.root_head(tokens[:, 0])
+                j_y = self.joint_head(
+                    tokens[:, self.joint_body_idx]
+                ) + self.joint_bias.unsqueeze(0)
+                touch_y = (
+                    self.touch_head(tokens[:, self.num_bodies])
+                    if self.touch_head is not None
+                    else None
+                )
+        else:
+            assert self.out_norm is not None
+            tokens = self.out_norm(tokens)
+            root_y = self.root_head(tokens[:, 0])
+            j_y = self.joint_head(
+                tokens[:, self.joint_body_idx]
+            ) + self.joint_bias.unsqueeze(0)
+            touch_y = (
+                self.touch_head(tokens[:, self.num_bodies])
+                if self.touch_head is not None
+                else None
+            )
+
         if self.joint_out == 1:
             joint_flat = j_y.squeeze(-1)
         else:
@@ -457,7 +523,7 @@ class RigidFormerBackbone(nn.Module):
             joint_flat = j_y.transpose(1, 2).reshape(flat_n, self.nq * self.joint_out)
 
         parts = [root_y, joint_flat]
-        if self.touch_head is not None:
-            parts.append(self.touch_head(tokens[:, self.num_bodies]))
+        if touch_y is not None:
+            parts.append(touch_y)
         out = torch.cat(parts, dim=-1)
         return out.reshape(*lead, -1)

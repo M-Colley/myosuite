@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import torch
 from torch import nn
 
@@ -148,3 +150,93 @@ def target_rate_penalty(
 ) -> torch.Tensor:
     """Smooth-target penalty ``((a - a_prev) / action_unit)^2`` averaged over actuators ``(N,)``."""
     return ((a - a_prev) / action_unit).square().mean(dim=-1)
+
+
+class _ScaleGrad(torch.autograd.Function):
+    """Forward identity that multiplies backward gradients by a constant scalar."""
+
+    @staticmethod
+    def forward(ctx, x: torch.Tensor, scale: float) -> torch.Tensor:
+        ctx.scale = scale
+        return x.view_as(x)
+
+    @staticmethod
+    def backward(ctx, grad: torch.Tensor) -> tuple[torch.Tensor, None]:
+        return grad * ctx.scale, None
+
+
+def decay_rollout_grads(
+    state: torch.Tensor | tuple[torch.Tensor, ...],
+    lam: float,
+) -> torch.Tensor | tuple[torch.Tensor, ...]:
+    """Scale imagined-state backward gradients by ``lam`` per rollout step (forward identity).
+
+    Losses ``d`` steps after an action reach it with weight ``lam ** d``.
+    """
+    if lam == 1.0:
+        return state
+    if torch.is_tensor(state):
+        return _ScaleGrad.apply(state, lam) if state.requires_grad else state
+    return tuple(
+        _ScaleGrad.apply(t, lam) if (torch.is_tensor(t) and t.requires_grad) else t
+        for t in state
+    )
+
+
+def smoothness_penalty(
+    net: Callable[[torch.Tensor], torch.Tensor],
+    x: torch.Tensor,
+    *,
+    eps: float = 1e-2,
+    n_dirs: int = 1,
+    keep: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Finite-difference Jacobian smoothness penalty ``||net(x + eps u) - net(x)||^2 / eps^2``.
+
+    Estimates sensitivity along ``n_dirs`` random unit input perturbations ``u`` to keep
+    learned world-model BPTT gradients well-conditioned.
+    """
+    if n_dirs < 1 or eps <= 0.0:
+        return x.new_zeros(())
+    base = net(x)
+    total = x.new_zeros(())
+    for _ in range(n_dirs):
+        u = torch.randn_like(x)
+        u = u / u.norm(dim=-1, keepdim=True).clamp(min=1e-12)
+        diff = (net(x + eps * u) - base).square().mean(dim=-1) / (eps * eps)
+        if keep is not None:
+            mask = keep.to(diff.dtype)
+            diff = torch.where(mask > 0, diff, torch.zeros_like(diff))
+            total = total + diff.sum() / mask.sum().clamp(min=1.0)
+        else:
+            total = total + diff.mean()
+    return total / n_dirs
+
+
+def high_freq_energy_share(
+    q: torch.Tensor,
+    dt: float,
+    cutoff_hz: float = 5.0,
+) -> torch.Tensor:
+    """Fraction of joint-velocity spectral energy above ``cutoff_hz`` (one-sided Parseval ``rfft``).
+
+    Doubles interior ``rfft`` bins ``[1 : (n + 1) // 2]`` while leaving DC (bin 0) and the
+    even-length Nyquist bin undoubled, preserving exact Parseval energy across even and odd
+    trajectory lengths.
+    """
+    if q.shape[0] < 3:
+        raise ValueError(
+            f"high_freq_energy_share requires T >= 3 frames, got {q.shape[0]}"
+        )
+    if dt <= 0.0:
+        raise ValueError(f"dt must be positive, got {dt}")
+    v = torch.diff(q.float(), dim=0) / dt
+    v = v - v.mean(dim=0, keepdim=True)
+    n = v.shape[0]
+    power = torch.fft.rfft(v, dim=0).abs().square()
+    one_sided = power.clone()
+    one_sided[1 : (n + 1) // 2] = one_sided[1 : (n + 1) // 2] * 2.0
+    freqs = torch.fft.rfftfreq(n, d=dt, device=q.device)
+    high = one_sided[freqs > cutoff_hz].sum(dim=0)
+    total = one_sided[freqs > 0.0].sum(dim=0).clamp(min=1e-12)
+    return high / total

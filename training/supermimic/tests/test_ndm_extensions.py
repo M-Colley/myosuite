@@ -287,6 +287,153 @@ def test_loss_balancer_and_target_rate_penalty() -> None:
     )
 
 
+@pytest.mark.tier1
+def test_bptt_decay_smoothness_and_parseval_chatter() -> None:
+    import math
+
+    from supermimic.supertrack import (
+        decay_rollout_grads,
+        high_freq_energy_share,
+        smoothness_penalty,
+    )
+
+    # 1. decay_rollout_grads: exact forward identity and lam**k backward scaling.
+    x0 = torch.tensor([[1.5, -0.5]], requires_grad=True)
+    y = (x0,)
+    lam = 0.8
+    for _ in range(3):
+        y = decay_rollout_grads((y[0] + 1.0,), lam)
+    torch.testing.assert_close(y[0], x0 + 3.0)
+    y[0].sum().backward()
+    torch.testing.assert_close(x0.grad, torch.full_like(x0, lam**3))
+
+    x_id = torch.tensor([2.0], requires_grad=True)
+    assert decay_rollout_grads(x_id, 1.0) is x_id
+
+    # 2. smoothness_penalty: matches expected Frobenius / d scaling on a linear map and respects keep mask.
+    torch.manual_seed(0)
+    w = torch.tensor([[3.0, 0.0], [0.0, 4.0]])
+    net = torch.nn.Linear(2, 2, bias=False)
+    with torch.no_grad():
+        net.weight.copy_(w)
+    x = torch.randn(32, 2)
+    pen = smoothness_penalty(net, x, eps=1e-2, n_dirs=256)
+    # E_u[||W u||^2 / out_dim] = ||W||_F^2 / (in_dim * out_dim) = (9 + 16) / 4 = 6.25.
+    assert abs(float(pen.detach()) - 6.25) < 0.35
+    zero_mask = torch.zeros(32, dtype=torch.bool)
+    assert (
+        float(smoothness_penalty(net, x, eps=1e-2, n_dirs=4, keep=zero_mask).detach())
+        == 0.0
+    )
+
+    # 3. high_freq_energy_share: exact 2/3 split and Parseval consistency for even and odd n.
+    dt = 1.0 / 50.0  # 50 Hz -> Nyquist = 25 Hz
+    for n_vel in (50, 64, 65):
+        t = torch.arange(n_vel, dtype=torch.float64) * dt
+        # Use exact integer bin frequencies for clean spectral localization.
+        f_lo = 2.0 / (n_vel * dt)  # bin 2 (< 5 Hz)
+        f_hi = 12.0 / (n_vel * dt)  # bin 12 (> 5 Hz)
+        v = torch.sin(2.0 * math.pi * f_lo * t) + math.sqrt(2.0) * torch.sin(
+            2.0 * math.pi * f_hi * t
+        )
+        q = torch.cat(
+            (torch.zeros(1, dtype=torch.float64), torch.cumsum(v * dt, dim=0))
+        )
+        share = high_freq_energy_share(q.unsqueeze(-1), dt=dt, cutoff_hz=5.0)
+        torch.testing.assert_close(
+            share, torch.tensor([2.0 / 3.0]), atol=1e-5, rtol=1e-5
+        )
+        # Verify one-sided Parseval energy equals time-domain energy on even & odd lengths.
+        v_cent = v - v.mean()
+        p = torch.fft.rfft(v_cent).abs().square()
+        p[1 : (n_vel + 1) // 2] *= 2.0
+        torch.testing.assert_close(
+            p.sum() / n_vel, v_cent.square().sum(), atol=1e-6, rtol=1e-6
+        )
+
+    # Even-length Nyquist-only signal (-1)^k must not be double-counted vs a lower-frequency bin.
+    n_even = 64
+    t_e = torch.arange(n_even, dtype=torch.float64) * dt
+    v_nyq = (-1.0) ** torch.arange(n_even, dtype=torch.float64)  # energy = n_even
+    v_low = math.sqrt(2.0) * torch.sin(
+        2.0 * math.pi * (2.0 / (n_even * dt)) * t_e
+    )  # energy = n_even
+    v_mix = v_low + v_nyq
+    q_mix = torch.cat(
+        (torch.zeros(1, dtype=torch.float64), torch.cumsum(v_mix * dt, dim=0))
+    )
+    share_nyq = high_freq_energy_share(q_mix, dt=dt, cutoff_hz=5.0)
+    torch.testing.assert_close(share_nyq, torch.tensor(0.5), atol=1e-5, rtol=1e-5)
+
+
+@pytest.mark.tier1
+def test_rigidformer_skip_swiglu_readout_and_folded_head_parity() -> None:
+    from supermimic.networks import WorldModel, inference_copy
+    from supermimic.rigidformer import RigidFormerBackbone
+
+    with pytest.raises(ValueError, match="readout_fold_heads"):
+        RigidFormerBackbone(6, 4, 6, 1, 2, readout_hidden=0, readout_fold_heads=True)
+
+    nq, nm, nt = 6, 8, 4
+    base_cfg = {
+        "dim": 48,
+        "layers": 2,
+        "heads": 4,
+        "registers": 2,
+        "muscle_dim": 16,
+        "readout_hidden": 32,
+    }
+    wm_unfolded = WorldModel(
+        nq,
+        nm,
+        nt,
+        dt=0.02,
+        kind="accel",
+        backbone="rigidformer",
+        rf_cfg={**base_cfg, "readout_fold_heads": False},
+    )
+    wm_folded = WorldModel(
+        nq,
+        nm,
+        nt,
+        dt=0.02,
+        kind="accel",
+        backbone="rigidformer",
+        rf_cfg={**base_cfg, "readout_fold_heads": True},
+    )
+    with torch.no_grad():
+        for head in (
+            wm_unfolded.net.root_head,
+            wm_unfolded.net.joint_head,
+            wm_unfolded.net.touch_head,
+        ):
+            head.weight.normal_(0.0, 0.05)
+            head.bias.normal_(0.0, 0.02)
+    wm_folded.load_state_dict(wm_unfolded.state_dict())
+
+    mat_ids = {id(p) for p in wm_folded.net.hidden_matrices()}
+    assert id(wm_folded.net.head_w12.weight) in mat_ids
+    assert id(wm_folded.net.head_w3.weight) in mat_ids
+
+    gen = torch.Generator().manual_seed(29)
+    S = _sample_state(gen, 4, nq)
+    act0 = torch.rand(4, nm, generator=gen)
+    act1 = torch.rand(4, nm, generator=gen)
+
+    s_u, t_u = wm_unfolded.step(S, act0, act1)
+    s_f, t_f = wm_folded.step(S, act0, act1)
+    for a, b in zip(s_u + (t_u,), s_f + (t_f,), strict=True):
+        torch.testing.assert_close(a, b, atol=1e-5, rtol=1e-5)
+
+    # Folded readout also validates cleanly under inference_copy (fp32 and bf16).
+    inf_fp32 = inference_copy(wm_folded)
+    inf_bf16 = inference_copy(wm_folded, dtype=torch.bfloat16)
+    s_i, t_i = inf_fp32.step(S, act0, act1)
+    torch.testing.assert_close(s_i[0], s_f[0], atol=1e-5, rtol=1e-5)
+    assert t_i.shape == (4, nt)
+    assert inf_bf16.step(S, act0, act1)[0][0].shape == (4, 3)
+
+
 @pytest.mark.tier2
 def test_supertrack_and_rigidformer_runner_end_to_end(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -357,6 +504,10 @@ def test_supertrack_and_rigidformer_runner_end_to_end(
             rf_heads=4,
             rf_registers=2,
             rf_muscle_dim=16,
+            rf_readout_hidden=24,
+            rf_readout_fold_heads=True,
+            bptt_decay=0.9,
+            wm_smooth_w=1e-3,
             enc_hidden=(32, 16, 16),
             dec_hidden=(32, 16, 16),
             critic_hidden=(16,),
@@ -403,6 +554,8 @@ def test_supertrack_and_rigidformer_runner_end_to_end(
         assert runner2.cfg.algo == "supertrack"
         assert runner2.wm.kind == "accel"
         assert runner2.wm.backbone == "rigidformer"
+        assert runner2.cfg.rf_readout_hidden == 24
+        assert runner2.cfg.rf_readout_fold_heads is True
         assert runner2.bal_wm.calibrated and runner2.bal_pi.calibrated
     finally:
         env.close()

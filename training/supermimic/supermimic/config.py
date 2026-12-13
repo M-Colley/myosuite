@@ -211,6 +211,18 @@ class SuperMimicRunnerCfg(RslRlBaseRunnerCfg):
     """Register tokens in ``rigidformer``."""
     rf_muscle_dim: int = 32
     """Per-muscle encoder width pooled onto attached body tokens in ``rigidformer``."""
+    rf_readout_hidden: int = 0
+    """Skip-layer SwiGLU readout hidden width in ``rigidformer`` (0: standard ``out_norm`` readout)."""
+    rf_readout_fold_heads: bool = False
+    """Fold ``rigidformer`` readout output projection into each linear head (requires ``rf_readout_hidden > 0``)."""
+    bptt_decay: float = 1.0
+    """Per-step imagined-state gradient decay in BPTT (losses ``d`` steps ahead reach an action with weight ``bptt_decay**d``; 1.0: off)."""
+    wm_smooth_w: float = 0.0
+    """Weight of the finite-difference world-model Jacobian smoothness penalty (0.0: off)."""
+    wm_smooth_eps: float = 1e-2
+    """Finite-difference perturbation step size for ``wm_smooth_w``."""
+    wm_smooth_dirs: int = 1
+    """Random unit perturbation directions per world-model update for ``wm_smooth_w``."""
     target_rate_w: float = 0.0
     """Smooth-target penalty weight on squared step-to-step excitation changes ``((a_t - a_{t-1}) / 0.5)^2``."""
     st_balance_w: float = 4.0
