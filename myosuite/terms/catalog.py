@@ -33,6 +33,7 @@ from gymnasium import Wrapper
 
 TERM_MODULES: dict[str, tuple[str, ...]] = {
     "obs": (
+        "myosuite.terms.active_vision_obs",
         "myosuite.terms.base_obs",
         "myosuite.terms.mimic_obs",
         "myosuite.terms.opponent_relative_obs",
