@@ -42,17 +42,19 @@ Example (minimal)::
 """
 
 from myosuite.terms import (
+    active_vision_obs,
+    base_action,
+    base_event,
     base_obs,
     base_reward,
     base_termination,
-    base_event,
-    base_action,
 )
 
 __all__ = [
+    "active_vision_obs",
+    "base_action",
+    "base_event",
     "base_obs",
     "base_reward",
     "base_termination",
-    "base_event",
-    "base_action",
 ]

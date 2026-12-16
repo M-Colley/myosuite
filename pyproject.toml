@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Operating System :: OS Independent",
 ]
@@ -99,6 +100,15 @@ mjlab = [
     # wandb>=0.22.3; verified 0.22.3-0.28.0 all accept start_method (with a
     # harmless deprecation warning), 0.29.0 is the first to reject it.
     "wandb>=0.22.3,<0.29.0; python_version >= '3.10' and python_version < '3.14'",
+]
+# MuJoCo 4.x + mjlab 1.6+ GPU stack (Python 3.11-3.14, rsl-rl-lib >= 5.5.2 lifts wandb<0.29 cap).
+mjlab4 = [
+    "torch>=2.14.0; python_version >= '3.11' and python_version < '3.15'",
+    "mjlab>=1.6.0; python_version >= '3.11' and python_version < '3.15'",
+    "mujoco-warp>=4.0.1,<5; python_version >= '3.11' and python_version < '3.15'",
+    "warp-lang>=1.15.0; python_version >= '3.11' and python_version < '3.15'",
+    "rsl-rl-lib>=5.5.2; python_version >= '3.11' and python_version < '3.15'",
+    "wandb>=0.25.0; python_version >= '3.11' and python_version < '3.15'",
 ]
 
 mjx = [
