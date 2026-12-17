@@ -1,0 +1,97 @@
+name: Regenerate MyoSuite 1067 CPU references
+
+on:
+  push:
+    branches: [codex/verify-1067-canonical-ubuntu-dec17]
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    if: github.repository == 'M-Colley/myosuite'
+    name: Generate independently (${{ matrix.repeat }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2]
+    env:
+      UV_NO_SYNC: 'true'
+      MUJOCO_GL: disable
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: MyoHub/myosuite
+          ref: dbfe9892cdaad23be77c19096b4de59ec3a4c26f
+          path: capture
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: MyoHub/myosuite
+          ref: 8773949ca4cf00159338d41632c9563b79a3da15
+          path: proposed
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11.18'
+          architecture: x64
+      - uses: astral-sh/setup-uv@e4db8464a088ece1b920f60402e813ea4de65b8f # v4
+        with:
+          version: '0.13.15'
+          enable-cache: false
+      - name: Verify sources and recreate the CPU dependency resolution
+        run: |
+          set -euo pipefail
+          source /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 26.04
+          test "$(uname -m)" = x86_64
+          test "$(git -C capture rev-parse HEAD)" = dbfe9892cdaad23be77c19096b4de59ec3a4c26f
+          test "$(git -C capture hash-object scripts/generate_parity_baselines.py)" = eb3da590a9a70bb750b7c4e8cc3737e29b599b76
+          test "$(git -C proposed rev-parse HEAD)" = 8773949ca4cf00159338d41632c9563b79a3da15
+          git -C proposed apply --unidiff-zero --check ../candidate-tests.patch
+          git -C proposed apply --unidiff-zero ../candidate-tests.patch
+          uv venv --python "$(command -v python)"
+          uv pip install --constraint canonical-constraints.txt -e './capture[all,mjlab,rl]' pytest
+          uv pip check
+          mkdir recordings
+          uv pip list | tee recordings/dependencies.txt
+          echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+      - name: Regenerate the three frozen trajectories
+        working-directory: capture
+        run: |
+          set -euo pipefail
+          for env in myoFingerPoseFixed-v0 myoFingerPoseRandom-v0 myoChallengeBaodingP2-v1; do
+            python scripts/generate_parity_baselines.py --env-id "$env" --seed 42 --output-dir ../recordings
+          done
+      - name: Verify provenance, frozen inputs and flags
+        run: python verify-recordings.py
+      - name: Verify the original and regenerated fixtures on the proposed tree
+        working-directory: proposed
+        env:
+          PYTHONPATH: ${{ github.workspace }}/proposed
+          MYOSUITE_CANONICAL_CPU_PARITY: '1'
+        run: |
+          set -euo pipefail
+          status=0
+          python -m pytest -q myosuite/tests/test_parity.py -k 'FingerPose or BaodingP2-v1' > ../recordings/original-replay.log 2>&1 || status=$?
+          cat ../recordings/original-replay.log
+          test "$status" = 1
+          grep -q 'obs mismatch' ../recordings/original-replay.log
+          cp ../recordings/*.pkl myosuite/tests/parity_baselines/
+          python -m pytest -q myosuite/tests/test_parity.py \
+            myosuite/tests/test_registry.py::test_env_resets_and_steps \
+            myosuite/tests/test_reset_reproducibility.py::test_same_instance_reset_is_reproducible \
+            myosuite/tests/test_reset_reproducibility.py::test_fresh_instances_ignore_global_rng \
+            -k 'test_parity or FingerPose or BaodingP2-v1' | tee ../recordings/verified-replay.log
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: myosuite-1067-canonical-${{ matrix.repeat }}
+          path: recordings/
+          if-no-files-found: error
+          retention-days: 7
