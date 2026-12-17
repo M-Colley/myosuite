@@ -3,13 +3,14 @@ name: Regenerate MyoSuite 1067 CPU references
 on:
   push:
     branches: [codex/verify-1067-canonical-ubuntu-dec17]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   regenerate:
-    if: github.repository == 'M-Colley/myosuite'
+    if: github.repository == 'M-Colley/myosuite' && github.ref == 'refs/heads/codex/verify-1067-canonical-ubuntu-dec17'
     name: Generate independently (${{ matrix.repeat }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
