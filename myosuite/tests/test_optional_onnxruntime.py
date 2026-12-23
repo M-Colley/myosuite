@@ -37,6 +37,8 @@ def test_default_runtime_markers_preserve_supported_versions(version: str) -> No
     assert len(active) == (0 if version == "3.15" else 1)
     if active:
         assert active[0].specifier.contains("1.20.1" if version < "3.14" else "1.31.0")
+        # A release that loads the models which the locked onnx writes by default, where it has wheels.
+        assert active[0].specifier.contains("1.32.0") == (version != "3.10")
     extra = [
         Requirement(value)
         for value in config["project"]["optional-dependencies"]["onnx"]

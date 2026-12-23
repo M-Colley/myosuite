@@ -48,9 +48,10 @@ dependencies = [
     "packaging",
     "ml-collections>=0.1.1",
     "myo-sim==0.2.5",
-    # onnxruntime <=1.23.2 is the last line shipping cp310 wheels and >=1.24.1 the
-    # first shipping cp314, so no single version spans 3.10-3.14; split by marker.
-    "onnxruntime<1.21; python_version < '3.14'",
+    # onnxruntime 1.23.2 is the last release with cp310 wheels and 1.24.1 the first
+    # with cp314 wheels, so no single version spans 3.10-3.14; split by marker.
+    "onnxruntime<1.24; python_version < '3.11'",
+    "onnxruntime; python_version >= '3.11' and python_version < '3.14'",
     "onnxruntime>=1.24.1; python_version >= '3.14' and python_version < '3.15'",
     "scikit-learn>=1.7.2",
     "joblib>=1.5.3",
@@ -70,7 +71,8 @@ dependencies = [
 [project.optional-dependencies]
 # ONNX Runtime has no cp315 wheels yet. Native CPU environments do not use it.
 onnx = [
-    "onnxruntime<1.21; python_version < '3.14'",
+    "onnxruntime<1.24; python_version < '3.11'",
+    "onnxruntime; python_version >= '3.11' and python_version < '3.14'",
     "onnxruntime>=1.24.1; python_version >= '3.14'",
 ]
 # Reinforcement learning training with Stable-Baselines3
