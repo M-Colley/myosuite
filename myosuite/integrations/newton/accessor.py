@@ -300,9 +300,10 @@ class IndexMapping:
         if converted.nsite == 0:
             src_to_conv_site = np.empty(0, dtype=np.intp)
         else:
-            site_map = getattr(
-                solver, "mjc_site_to_newton_shape", solver._mjc_site_to_newton_shape
-            )
+            # Public since Newton 1.10 (newton#5481), private up to 1.9.
+            site_map = getattr(solver, "mjc_site_to_newton_shape", None)
+            if site_map is None:
+                site_map = solver._mjc_site_to_newton_shape
             site_shapes = site_map.numpy()[0]
             named_sites = {
                 reference.site(r).name: r
