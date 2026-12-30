@@ -2,7 +2,7 @@
 #
 # This source code is licensed under the Apache 2 license found in the
 # LICENSE file in the root directory of this source tree.
-"""Tests for O-GEST B-spline force-plate-free gait event detection."""
+"""Tests for gait event detection without force plates."""
 
 from __future__ import annotations
 
@@ -98,7 +98,7 @@ def _synthetic_gait_landmarks(
     ("treadmill", "equinus"),
     [(False, False), (True, False), (False, True)],
 )
-def test_ogest_overground_treadmill_and_equinus_events(
+def test_overground_treadmill_and_equinus_events(
     treadmill: bool, equinus: bool
 ) -> None:
     fps = 100.0
@@ -119,14 +119,14 @@ def test_ogest_overground_treadmill_and_equinus_events(
 
     sole = np.stack([lh, lt, rh, rt], axis=1)
     sole_floor = np.percentile(sole[..., 2], 2, axis=0)
-    mask_ogest = _foot_contacts(
-        sole, sole_floor, fps, 2, 0.035, 0.5, mode="ogest", pelvis=pel
+    mask = _foot_contacts(
+        sole, sole_floor, fps, 2, 0.035, 0.5, mode="gait_events", pelvis=pel
     )
-    assert mask_ogest.shape == (len(pel), 2)
-    assert 0.45 <= float(mask_ogest[:, 0].mean()) <= 0.75
+    assert mask.shape == (len(pel), 2)
+    assert 0.45 <= float(mask[:, 0].mean()) <= 0.75
 
 
-def test_ogest_quiet_standing_fallback_and_contact_mask_builder() -> None:
+def test_quiet_standing_fallback_and_contact_mask_builder() -> None:
     n = 40
     pel = np.tile([0.0, 0.0, 0.92], (n, 1))
     lh = np.tile([0.0, 0.10, 0.01], (n, 1))

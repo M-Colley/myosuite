@@ -901,13 +901,13 @@ def _foot_contacts(
     mode: str = "threshold",
     pelvis: np.ndarray | None = None,
 ) -> np.ndarray:
-    """``(T, 2)`` left/right foot contact mask via thresholds or O-GEST B-splines."""
+    """``(T, 2)`` left/right foot contact mask from thresholds or from gait events."""
     if mode == "threshold":
         h = sole[..., 2] - sole_floor
         v = np.linalg.norm(np.gradient(sole[..., :2], 1.0 / fps, axis=0), axis=-1)
         near = (h < contact_height) & (v < contact_speed)
         return np.stack([near[:, :n_left].any(1), near[:, n_left:].any(1)], axis=1)
-    if mode == "ogest":
+    if mode == "gait_events":
         from myosuite.biomechanics.gait_events import (  # noqa: PLC0415
             GaitEventConfig,
             detect_gait_events,
@@ -925,7 +925,7 @@ def _foot_contacts(
             contact_height_m=contact_height, contact_speed_mps=contact_speed
         )
         return detect_gait_events(pel, lh, lt, rh, rt, fps, cfg).stance_mask
-    raise ValueError(f"contact mode must be 'threshold' or 'ogest', got {mode!r}")
+    raise ValueError(f"contact mode must be 'threshold' or 'gait_events', got {mode!r}")
 
 
 def _start_pose(

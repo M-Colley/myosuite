@@ -4,10 +4,12 @@
 # LICENSE file in the root directory of this source tree.
 """Force-plate-free gait event detection from 3D foot and pelvis landmarks.
 
-Implements a cubic smoothing B-spline sagittal foot-excursion detector inspired by
-O-GEST (Hatamzadeh et al., *Journal of Biomechanics*, 2025; ``flodelaplace/O-GEST``,
-MIT), generalized across overground and treadmill walking as well as heel-strike and
-equinus/forefoot-strike gait patterns.
+The detector follows the coordinate-based method of Zeni et al. (2008,
+https://doi.org/10.1016/j.gaitpost.2007.07.007). The foot's position relative to the
+pelvis along the walking direction has its forward extremum at foot strike and its
+backward extremum at foot-off, overground and on a treadmill. Two parts are added here:
+SciPy's cubic smoothing spline filters the signals, and the strike signal is the forward
+envelope of the centred heel and toe, so forefoot strikes are found as well.
 """
 
 from __future__ import annotations
@@ -217,7 +219,7 @@ def detect_gait_events(
     fps: float,
     config: GaitEventConfig | None = None,
 ) -> GaitEventsResult:
-    """Detect bilateral foot-strike and foot-off events from 3D landmarks (O-GEST).
+    """Detect bilateral foot-strike and foot-off events from 3D landmarks.
 
     Args:
         pelvis: ``(T, 3)`` pelvis / sacrum midpoint trajectory (m).
