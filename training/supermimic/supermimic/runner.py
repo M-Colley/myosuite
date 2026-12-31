@@ -587,27 +587,25 @@ class SuperMimicRunner:
     def sample_valid_starts(self, B: int):
         starts, hists, n = [], [], 0
         m, H = self.motion, self.cfg.horizon
+
+        def valid(f):
+            return f + H <= m.clip_end[m.clip_id[f]]
+
         if self.cfg.no_sync:
-            # fixed-size selection without reading the valid count on the host: stable-sort the valid candidates first
-            # (only starts within H frames of a clip end are invalid: a few % of the KIT clips' frames)
-            s, h = self.buffer.sample_starts(2 * B, self.hist)
-            f = s["f"]
-            ok = f + H <= m.clip_end[m.clip_id[f]]
-            idx = torch.sort((~ok).to(torch.uint8), stable=True).indices[:B]
-            return {k: v[idx] for k, v in s.items()}, {k: v[idx] for k, v in h.items()}
+            return self.buffer.sample_starts(B, self.hist, valid=valid)
         while n < B:
             s, h = self.buffer.sample_starts(2 * B, self.hist)
-            f = s["f"]
-            idx = (
-                (f + H <= m.clip_end[m.clip_id[f]])
-                .nonzero(as_tuple=False)
-                .squeeze(-1)[: B - n]
-            )
-            (
-                starts.append({k: v[idx] for k, v in s.items()}),
-                hists.append({k: v[idx] for k, v in h.items()}),
-            )
-            n += len(idx)
+            idx = valid(s["f"]).nonzero(as_tuple=False).squeeze(-1)[: B - n]
+            if len(idx):
+                s, h = (
+                    {k: v[idx] for k, v in s.items()},
+                    {k: v[idx] for k, v in h.items()},
+                )
+            else:
+                s, h = self.buffer.sample_valid_snapshot(B - n, self.hist, valid)
+            starts.append(s)
+            hists.append(h)
+            n += len(s["f"])
         cat = lambda ds: {k: torch.cat([d[k] for d in ds]) for k in ds[0]}  # noqa: E731
         return cat(starts), cat(hists)
 

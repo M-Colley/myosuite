@@ -78,6 +78,70 @@ def test_clip_row_grad_bounds_each_row_over_the_group() -> None:
     assert len(stats) == 1 and abs(float(stats[0]) - 2 / 3) < 1e-6
 
 
+def test_policy_update_stays_in_a_short_clip(body: Any, tmp_path: Path) -> None:
+    from supermimic.runner import STATS
+
+    from myosuite.envs.myo.tasks.mimic.tracking.motion import write_synthetic_clip
+
+    path = tmp_path / "short.npz"
+    write_synthetic_clip(path, body, 0.18, 0.0, 0.01, 0)
+    env, runner = _make(str(path), num_envs=1, buffer_steps=10, pi_batch=2)
+    try:
+        runner.init_collection()
+        runner.collect(9, {k: [] for k in STATS})
+        # Only one of the four draws fits a four-step rollout in frames 0..9.
+        torch.manual_seed(5)
+        runner.policy_update()
+    finally:
+        env.close()
+
+
+@pytest.mark.parametrize("no_sync", [True, False])
+def test_sampling_recovers_a_missed_start_and_rejects_an_empty_snapshot(
+    no_sync: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    from supermimic.buffer import ReplayBuffer
+    from supermimic.runner import SuperMimicRunner
+
+    buf = ReplayBuffer(10, 1, 4, 2, 1, "cpu")
+    runner = SimpleNamespace(
+        cfg=SimpleNamespace(no_sync=no_sync, horizon=4),
+        hist=1,
+        buffer=buf,
+        motion=SimpleNamespace(
+            clip_end=torch.tensor([9]), clip_id=torch.zeros(10, dtype=torch.long)
+        ),
+    )
+    for f in [0, 1, 8, 8, 8, 8, 8, 8, 8]:
+        buf.add({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
+    buf.use_device_ptr()
+    buf.use_sample_snapshot(reserve=1)
+    # Both draws miss the only usable row. A retry loop exhausts this iterator.
+    draws = iter([torch.tensor([7, 2, 8, 7])] * 2)
+    monkeypatch.setattr(buf, "_randint", lambda *_: next(draws))
+    s, h = SuperMimicRunner.sample_valid_starts(runner, 2)
+    assert s["f"].tolist() == [1, 1]
+    assert torch.equal(s["f"], h["f"][:, 0])
+    buf.add({k: torch.full_like(v[0], 8) for k, v in buf.data.items()})
+    buf.snapshot()  # row 0 is reserved and row 1 has no previous action
+    with pytest.raises(RuntimeError, match="no valid start"):
+        SuperMimicRunner.sample_valid_starts(runner, 2)
+
+
+def test_sampling_requires_a_previous_action_inside_the_snapshot() -> None:
+    from supermimic.buffer import ReplayBuffer
+
+    buf = ReplayBuffer(3, 1, 4, 2, 1, "cpu")
+    for f in (8, 1, 2):
+        buf.add({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
+    buf.use_device_ptr()
+    buf.use_sample_snapshot(reserve=1)
+    with pytest.raises(ValueError, match="previous action"):
+        buf.sample_starts(1, 2, valid=lambda f: f + 4 <= 9)
+
+
 # Largest gap between the runner's policy observation and the env's per term, about 3x the gap measured on this
 # test's 12 steps (root and muscle-command terms are exact: float32 floors). Muscle state: relative to the step's
 # largest value (MuJoCo's tendon geometry vs the method's analytic one; velocity and force keep the earlier 0.1, as

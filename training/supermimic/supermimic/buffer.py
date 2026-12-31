@@ -48,6 +48,7 @@ class ReplayBuffer:
             for k, (shape, dt) in self.fields.items()
         }
         self.ptr, self.size = 0, 0
+        self._start_backup = None
         # cuda_graph (BlinkMimic): device copies of ptr and size, so that sampling captured in a CUDA graph follows the
         # write head and the fill level (uniform draws scaled by them instead of randint with host bounds: the same
         # distribution, another random stream); use_device_ptr() switches them on
@@ -151,12 +152,55 @@ class ReplayBuffer:
         )
         return out
 
-    def sample_starts(self, B: int, hist: int):
-        """Start points for imagination plus their observation history (oldest first, clamped to the episode)."""
-        age = self._randint(
-            max(hist, 1), self._size(), B
-        )  # row 0 has no previous action
-        env = torch.randint(0, self.N, (B,), device=self.device)
+    def sample_valid_snapshot(self, B: int, hist: int, valid):
+        """Sample uniformly from all eligible rows when an eager draw misses."""
+        lo = max(hist, 1)  # row 0 has no previous action
+        ages = torch.arange(lo, int(self._size()), device=self.device)
+        rows = self._row(ages)
+        slots = valid(self.data["f"][rows]).flatten().nonzero().flatten()
+        if not len(slots):
+            raise RuntimeError("no valid start for the imagination horizon in replay")
+        slot = slots[torch.randint(len(slots), (B,), device=self.device)]
+        return self._starts_at(lo + slot // self.N, slot % self.N, hist)
+
+    def sample_starts(self, B: int, hist: int, *, valid=None):
+        """Start points and history, optionally filtering the draw on the device."""
+        # Fill only grows after eager warmup. The oldest history entry needs
+        # one earlier action inside the sampling snapshot.
+        if self._start_backup is None and self._size() <= max(hist, 1):
+            raise ValueError("replay needs room for history and a previous action")
+        draws = B if valid is None else 2 * B
+        age = self._randint(max(hist, 1), self._size(), draws)
+        env = torch.randint(0, self.N, (draws,), device=self.device)
+        if valid is not None:
+            # Filter before gathering states and histories. Keep draw order,
+            # cycling the valid prefix only when fewer than B starts fit.
+            ok = valid(self.data["f"][self._row(age), env])
+            order = torch.nonzero_static(ok, size=B, fill_value=0).squeeze(1)
+            count = ok.sum()
+            idx = order[torch.arange(B, device=self.device) % count.clamp_min(1)]
+            age, env = age[idx], env[idx]
+        if valid is not None and self._start_backup is None and not count:
+            start, hist_d = self.sample_valid_snapshot(B, hist, valid)
+        else:
+            start, hist_d = self._starts_at(age, env, hist)
+        if valid is not None and age.is_cuda:
+            # Keep a verified transition from eager warmup. A CUDA graph can
+            # reuse it if every draw misses, without scanning or synchronizing.
+            if self._start_backup is None:
+                self._start_backup = [
+                    {k: v[:1].clone() for k, v in group.items()}
+                    for group in (start, hist_d)
+                ]
+            else:
+                found = count > 0
+                for group, backup in zip((start, hist_d), self._start_backup):
+                    for k, v in group.items():
+                        group[k] = torch.where(found, v, backup[k])
+        return start, hist_d
+
+    def _starts_at(self, age: torch.Tensor, env: torch.Tensor, hist: int):
+        """Gather each start and its history, oldest first, clamped to the episode."""
         keys = ("s", "act", "touch", "f", "ep_step")
         start = self._get(age, env, keys)
         start["last_a"] = self._last_action(age, env)

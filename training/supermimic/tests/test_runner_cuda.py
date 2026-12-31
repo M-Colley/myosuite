@@ -31,6 +31,28 @@ pytestmark = [
 GRAPH = dict(cuda_graph=True, collect_graph=False, overlap_collect=False)
 
 
+def test_captured_sampling_keeps_a_valid_start_when_all_draws_miss() -> None:
+    from supermimic.buffer import ReplayBuffer
+
+    buf = ReplayBuffer(4, 1, 4, 2, 1, "cuda")
+    for _ in range(4):
+        buf.add({k: torch.ones_like(v[0]) for k, v in buf.data.items()})
+    buf.use_device_ptr()
+
+    def sample():
+        return buf.sample_starts(2, 1, valid=lambda f: f + 4 <= 9)
+
+    sample()  # eager warmup
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        s, h = sample()
+    for v in buf.data.values():
+        v.fill_(8)
+    graph.replay()
+    assert s["f"].tolist() == [1, 1] and h["f"].tolist() == [[1], [1]]
+    assert torch.all(s["s"] == 1) and torch.all(h["s"] == 1)
+
+
 def test_graphed_replays_the_captured_update() -> None:
     from torch import nn
 
