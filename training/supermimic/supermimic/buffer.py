@@ -14,8 +14,21 @@ Ported from muscle-supermimic (github.com/kaibohex/muscle-supermimic, Apache-2.0
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import torch
+
+
+@dataclass(frozen=True, eq=False)
+class StartFilter:
+    """A fixed horizon and the read-only clip tables used by a policy graph."""
+
+    clip_id: torch.Tensor
+    clip_end: torch.Tensor
+    horizon: int
+
+    def __call__(self, f: torch.Tensor) -> torch.Tensor:
+        return f + self.horizon <= self.clip_end[self.clip_id[f]]
 
 
 class ReplayBuffer:
@@ -90,13 +103,14 @@ class ReplayBuffer:
             self.size_t.fill_(self.size)
 
     def add_device(self, tr: dict):
-        """add() at the device-side write head (collect_graph: capturable). Advances ptr_t / size_t on the device; the
-        host-side ptr / size are advanced by advance_host() after each replay."""
+        """Advance both heads eagerly. A graph caller advances the host after replay."""
         row = self.ptr_t.view(1)
         for k in self.fields:
             self.data[k].index_copy_(0, row, tr[k].unsqueeze(0).to(self.data[k].dtype))
         self.ptr_t.copy_((self.ptr_t + 1) % self.T)
         self.size_t.copy_(torch.clamp(self.size_t + 1, max=self.T))
+        if not row.is_cuda or not torch.cuda.is_current_stream_capturing():
+            self.advance_host()
 
     def advance_host(self):
         self.writes += 1
@@ -142,8 +156,20 @@ class ReplayBuffer:
         prev = self.data["a"][self._row(age - 1), env].float()
         return torch.where(first.unsqueeze(-1), 0.0, prev)
 
-    def sample_windows(self, B: int, k: int):
+    def _snapshot_writes(self) -> int:
+        if self.sample_writes is None:
+            return self.writes
+        if self.writes - self.sample_writes > self.reserve:
+            raise RuntimeError("collection exceeded the replay snapshot reserve")
+        return self.sample_writes
+
+    def check_windows(self, k: int) -> None:
+        if not 0 < k <= min(self._snapshot_writes(), self.T - self.reserve):
+            raise ValueError("replay needs a complete world-model window")
+
+    def sample_windows(self, B: int, k: int) -> dict:
         """k-step windows; returns dict of (B, k, ...) tensors and a validity mask (B, k)."""
+        self.check_windows(k)
         t0 = self._randint(0, self._size() - k + 1, B)
         env = torch.randint(0, self.N, (B,), device=self.device)
         ages = t0.unsqueeze(-1) + torch.arange(k, device=self.device)
@@ -174,12 +200,7 @@ class ReplayBuffer:
         self, hist: int, valid: Callable[[torch.Tensor], torch.Tensor] | None
     ) -> None:
         """Check before CUDA capture or replay while a host exception is safe."""
-        if (
-            self.sample_writes is not None
-            and self.writes - self.sample_writes > self.reserve
-        ):
-            raise RuntimeError("collection exceeded the replay snapshot reserve")
-        writes = self.writes if self.sample_writes is None else self.sample_writes
+        writes = self._snapshot_writes()
         if writes < self._expires and self._checked == (hist, valid):
             return
         capacity = self.T - self.reserve
@@ -195,8 +216,11 @@ class ReplayBuffer:
             raise RuntimeError("no valid start for the imagination horizon in replay")
         # The newest eligible row still has its history until these writes
         # fill the unused space and evict its earliest required action.
-        self._expires = writes + (capacity - size) + remaining
-        self._checked = (hist, valid)
+        # Arbitrary callbacks can depend on mutable state. Only the fixed
+        # rule used for capture can retain a proof across calls.
+        if isinstance(valid, StartFilter):
+            self._expires = writes + (capacity - size) + remaining
+            self._checked = (hist, valid)
 
     def sample_starts(
         self,

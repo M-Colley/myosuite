@@ -173,6 +173,39 @@ def test_sampling_tracks_the_eager_horizon_and_checks_expired_snapshots() -> Non
         SuperMimicRunner.sample_valid_starts(runner, 2)
 
 
+def test_device_writes_expire_starts_and_reject_incomplete_windows() -> None:
+    from supermimic.buffer import ReplayBuffer, StartFilter
+
+    buf = ReplayBuffer(4, 1, 4, 2, 1, "cpu")
+    buf.use_device_ptr()
+    for f in (0, 8, 1, 8):
+        buf.add_device({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
+    buf.use_sample_snapshot(1)
+    with pytest.raises(ValueError, match="complete world-model window"):
+        buf.sample_windows(1, 4)
+    assert buf.sample_windows(1, 3)["s"].shape[:2] == (1, 3)
+    valid = StartFilter(torch.zeros(10, dtype=torch.long), torch.tensor([9]), 4)
+    assert buf.sample_starts(1, 1, valid=valid)[0]["f"].item() == 1
+    buf.add_device({k: torch.full_like(v[0], 8) for k, v in buf.data.items()})
+    buf.snapshot()
+    assert buf.writes == 5 and buf.ptr == int(buf.ptr_t) == 1
+    with pytest.raises(RuntimeError, match="no valid start"):
+        buf.sample_starts(1, 1, valid=valid)
+
+
+def test_mutable_eligibility_callback_is_rechecked() -> None:
+    buf = _sampling_runner(False, [0, 5, 8]).buffer
+    horizon = 4
+
+    def valid(f: torch.Tensor) -> torch.Tensor:
+        return f + horizon <= 9
+
+    assert buf.sample_starts(1, 1, valid=valid)[0]["f"].item() == 5
+    horizon = 5
+    with pytest.raises(RuntimeError, match="no valid start"):
+        buf.sample_starts(1, 1, valid=valid)
+
+
 def test_large_replay_ranks_keep_adjacent_slots_reachable() -> None:
     from supermimic.buffer import ReplayBuffer
 

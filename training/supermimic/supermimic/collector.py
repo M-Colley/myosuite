@@ -254,7 +254,7 @@ class Collector:
                 self._capture()
             self.graph.replay()
             out = self.out
-        self.r.buffer.advance_host()
+            self.r.buffer.advance_host()
         # mjlab's per-step caches would hold states of before the step
         self.cmd.touch_sensor._invalidate_cache()
         return out

@@ -38,7 +38,7 @@ import torch.utils.checkpoint
 from tensordict import TensorDict
 
 from supermimic import networks
-from supermimic.buffer import ReplayBuffer
+from supermimic.buffer import ReplayBuffer, StartFilter
 from supermimic.collector import STATS, Collector
 from supermimic.config import SuperMimicRunnerCfg
 from supermimic.networks import (
@@ -133,10 +133,7 @@ def _start_filter(
 ) -> Callable[[torch.Tensor], torch.Tensor]:
     """A fixed eligibility rule for the lifetime of a policy graph."""
 
-    def valid(f: torch.Tensor) -> torch.Tensor:
-        return f + horizon <= motion.clip_end[motion.clip_id[f]]
-
-    return valid
+    return StartFilter(motion.clip_id, motion.clip_end, horizon)
 
 
 class Graphed:
@@ -841,6 +838,12 @@ class SuperMimicRunner:
             buffer.use_device_ptr()
         horizon = c.horizon
         valid = _start_filter(self.motion, horizon)
+        window = c.wm_window
+
+        def check_world_model() -> None:
+            if self.buffer is not buffer or self.cfg.wm_window != window:
+                raise RuntimeError("replay or window changed: rebuild the CUDA graphs")
+            buffer.check_windows(window)
 
         def check_policy() -> None:
             if self.buffer is not buffer:
@@ -853,7 +856,9 @@ class SuperMimicRunner:
             buffer.check_starts(self.hist, self.valid_start)
 
         self.graphs = {
-            "wm": Graphed(self.wm_update, lambda: True, own=c.overlap_wm),
+            "wm": Graphed(
+                self.wm_update, lambda: True, own=c.overlap_wm, check=check_world_model
+            ),
             "policy": Graphed(
                 self.policy_update,
                 lambda: self.pi_avg is None or self._ema_n > 0,

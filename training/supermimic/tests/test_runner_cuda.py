@@ -32,7 +32,7 @@ GRAPH = dict(cuda_graph=True, collect_graph=False, overlap_collect=False)
 
 
 def test_captured_sampling_uses_the_current_eligible_snapshot() -> None:
-    from supermimic.buffer import ReplayBuffer
+    from supermimic.buffer import ReplayBuffer, StartFilter
 
     buf = ReplayBuffer(4, 1, 4, 2, 1, "cuda")
     for _ in range(4):
@@ -40,8 +40,11 @@ def test_captured_sampling_uses_the_current_eligible_snapshot() -> None:
     buf.use_device_ptr()
     buf.use_sample_snapshot(reserve=1)
 
-    def valid(f: torch.Tensor) -> torch.Tensor:
-        return f + 4 <= 9
+    valid = StartFilter(
+        torch.zeros(10, dtype=torch.long, device="cuda"),
+        torch.tensor([9], device="cuda"),
+        4,
+    )
 
     def sample() -> tuple[dict, dict]:
         return buf.sample_starts(2, 1, valid=valid)
@@ -152,9 +155,11 @@ def test_updates_run_as_cuda_graphs(clips: Path, tmp_path: Path) -> None:
     from supermimic.runner import STATS
 
     runner.init_collection()
-    runner.collect(20, {k: [] for k in STATS})
     assert runner.buffer.ptr_t is None
-    _, update = runner.make_graphs()
+    wm_update, update = runner.make_graphs()
+    with pytest.raises(ValueError, match="complete world-model window"):
+        wm_update()
+    runner.collect(20, {k: [] for k in STATS})
     assert runner.buffer.ptr_t is not None
     assert update is runner.graphs["policy"] and update.graph is None
     for _ in range(update.warmup):
