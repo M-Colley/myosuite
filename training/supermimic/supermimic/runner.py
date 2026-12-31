@@ -141,7 +141,8 @@ class Graphed:
     out of the graph's pool. ``own``: captured on its own stream (its own cuBLAS workspace) with its own random state,
     so that it can replay concurrently with other graphs (overlap_wm)."""
 
-    def __init__(self, fn, ready, warmup: int = 3, own: bool = False):
+    def __init__(self, fn, ready, warmup: int = 3, own: bool = False, *, check=None):
+        self.check = check
         self.fn, self.ready, self.warmup, self.calls, self.graph, self.out = (
             fn,
             ready,
@@ -163,6 +164,8 @@ class Graphed:
 
     def __call__(self, record=None):
         """``record``: a stream the outputs are also used on (when called on another one)."""
+        if self.check is not None:
+            self.check()
         if self.graph is None and not self.ready():
             return self.fn()
         self.calls += 1
@@ -821,22 +824,29 @@ class SuperMimicRunner:
         """cuda_graph: the world-model and policy updates as Graphed (captured after their warm-up calls); with
         overlap_wm the world model's on its own stream and random state. Returns them."""
         c = self.cfg
-        self.graphs = {"wm": Graphed(self.wm_update, lambda: True, own=c.overlap_wm),
-                       "policy": Graphed(self.policy_update, lambda: self.pi_avg is None or self._ema_n > 0)}  # fmt: skip
-        if c.overlap_wm:
-            self.wm_stream = torch.cuda.Stream(device=self.device)
-
         self.valid_horizon = horizon = c.horizon
         self.valid_start = valid = _start_filter(self.motion, horizon)
+        buffer = self.buffer
 
-        def policy_update():
+        def check_policy():
+            if self.buffer is not buffer:
+                raise RuntimeError("replay buffer changed: rebuild the CUDA graphs")
             if self.cfg.horizon != horizon:
                 raise RuntimeError("horizon changed: rebuild the CUDA graphs")
             # Captured code cannot raise a host exception on empty replay.
-            self.buffer.check_starts(self.hist, valid)
-            return self.graphs["policy"]()
+            buffer.check_starts(self.hist, valid)
 
-        return self.graphs["wm"], policy_update
+        self.graphs = {
+            "wm": Graphed(self.wm_update, lambda: True, own=c.overlap_wm),
+            "policy": Graphed(
+                self.policy_update,
+                lambda: self.pi_avg is None or self._ema_n > 0,
+                check=check_policy,
+            ),
+        }
+        if c.overlap_wm:
+            self.wm_stream = torch.cuda.Stream(device=self.device)
+        return self.graphs["wm"], self.graphs["policy"]
 
     @torch.no_grad()
     def sync_wm_imag(self):
@@ -864,29 +874,32 @@ class SuperMimicRunner:
         overlap = self.can_overlap_wm(it)
         if overlap:
             main, side = torch.cuda.current_stream(), self.wm_stream
-            side.wait_stream(main)
-            with torch.cuda.stream(side):
+        try:
+            if overlap:
+                side.wait_stream(main)
+                with torch.cuda.stream(side):
+                    for _ in range(c.wm_batches):
+                        wl, e8, et = wm_update(record=main)
+            else:
                 for _ in range(c.wm_batches):
-                    wl, e8, et = wm_update(record=main)
-        else:
-            for _ in range(c.wm_batches):
-                wl, e8, et = wm_update()
-        agg["wm"].append(wl), agg["wm8"].append(e8), agg["wmt"].append(et)
-        if it >= c.wm_only_iters:
-            pl, vl, ir, gn, surv, clip = policy_update()
-            if c.empty_cache and str(self.device).startswith("cuda"):
-                # hand the update's cached blocks back: MuJoCo-Warp allocates outside torch's pool when it steps
-                torch.cuda.empty_cache()
-            (
-                agg["pi"].append(pl),
-                agg["v"].append(vl),
-                agg["ir"].append(ir),
-                agg["gn"].append(gn),
-                agg["surv"].append(surv),
-            )
-            agg["clip"].append(clip)
-        if overlap:
-            main.wait_stream(side)
+                    wl, e8, et = wm_update()
+            agg["wm"].append(wl), agg["wm8"].append(e8), agg["wmt"].append(et)
+            if it >= c.wm_only_iters:
+                pl, vl, ir, gn, surv, clip = policy_update()
+                if c.empty_cache and str(self.device).startswith("cuda"):
+                    # hand the update's cached blocks back: MuJoCo-Warp allocates outside torch's pool when it steps
+                    torch.cuda.empty_cache()
+                (
+                    agg["pi"].append(pl),
+                    agg["v"].append(vl),
+                    agg["ir"].append(ir),
+                    agg["gn"].append(gn),
+                    agg["surv"].append(surv),
+                )
+                agg["clip"].append(clip)
+        finally:
+            if overlap:
+                main.wait_stream(side)
 
     def can_overlap(self, it: int) -> bool:
         """overlap_collect: every graph this iteration replays is captured (warm-ups and captures run serially)."""
@@ -915,10 +928,12 @@ class SuperMimicRunner:
             col.push_norms()
             self.buffer.snapshot()
             side.wait_stream(main)
-            with torch.cuda.stream(side):
-                self.collect(n, stats, record=main)
-            self._updates(it, agg, wm_update, policy_update)
-            main.wait_stream(side)
+            try:
+                with torch.cuda.stream(side):
+                    self.collect(n, stats, record=main)
+                self._updates(it, agg, wm_update, policy_update)
+            finally:
+                main.wait_stream(side)
             return
         if overlap:
             col.pull_policy()

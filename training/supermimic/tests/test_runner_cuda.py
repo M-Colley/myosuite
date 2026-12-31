@@ -120,6 +120,14 @@ def test_updates_run_as_cuda_graphs(clips: Path, tmp_path: Path) -> None:
     g = runner.graphs
     assert g["wm"].graph is not None and g["policy"].graph is not None
     assert g["wm"].calls == 12 and g["policy"].calls == 5
+    buf = runner.buffer
+    terminal = {k: torch.zeros_like(v[0]) for k, v in buf.data.items()}
+    terminal["f"].fill_(int(runner.motion.clip_end[0]))
+    for _ in range(buf.T):
+        buf.add(terminal)
+    with pytest.raises(RuntimeError, match="no valid start"):
+        g["policy"](record=None)
+    assert g["policy"].calls == 5
     with open(tmp_path / "train_log.csv") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) == 6 and all(r["nonfinite"] == "0" for r in rows)
@@ -142,13 +150,14 @@ def test_updates_run_as_cuda_graphs(clips: Path, tmp_path: Path) -> None:
         not torch.equal(v, pi_before[k]) for k, v in runner.pi.state_dict().items()
     )
     _, update = runner.make_graphs()
+    assert update is runner.graphs["policy"] and update.graph is None
     runner.cfg.horizon += 1
     with pytest.raises(RuntimeError, match="rebuild the CUDA graphs"):
-        update()
+        update(record=None)
 
 
 def test_the_recipe_collects_as_a_cuda_graph_concurrently(
-    clips: Path, tmp_path: Path
+    clips: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The full recipe on a GPU: the collection step captured (episode ends and resets inside the graph) and
     overlapped with the update graphs, the host and device write heads together, and max_hours stopping training with
@@ -159,7 +168,7 @@ def test_the_recipe_collects_as_a_cuda_graph_concurrently(
         u.cfg.episode_length_s = 0.3
 
     _, runner = _make(str(clips / "clips.txt"), device="cuda:0", num_envs=8, sampling="return", env_edit=short,
-                      wm_only_iters=0, log_interval=2)  # fmt: skip
+                      wm_only_iters=0, log_interval=2, overlap_wm=True)  # fmt: skip
     c = runner.cfg
     assert c.cuda_graph and c.collect_graph and c.overlap_collect
     runner.log_dir = str(tmp_path)
@@ -172,6 +181,33 @@ def test_the_recipe_collects_as_a_cuda_graph_concurrently(
     assert len(rows) == 6 and all(r["nonfinite"] == "0" for r in rows)
     assert any(float(r["ep_len"]) > 0 for r in rows)
     assert float(runner.cmd.bin_G.abs().sum()) > 0
+
+    # Both side streams have queued work when policy validation fails.
+    from supermimic.runner import STATS
+
+    assert runner.can_overlap(12) and runner.can_overlap_wm(12)
+    main = torch.cuda.current_stream()
+    waited = []
+    wait_stream = torch.cuda.Stream.wait_stream
+
+    def wait(stream, other):
+        if stream == main:
+            waited.append(other)
+        return wait_stream(stream, other)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(torch.cuda.Stream, "wait_stream", wait)
+        patch.setattr(c, "horizon", c.horizon + 1)
+        with pytest.raises(RuntimeError, match="rebuild the CUDA graphs"):
+            runner.iterate(
+                12,
+                1,
+                {k: [] for k in STATS},
+                {"wm": [], "wm8": [], "wmt": []},
+                runner.graphs["wm"],
+                runner.graphs["policy"],
+            )
+    assert waited[-2:] == [runner.wm_stream, runner.collect_stream]
     runner.cfg.max_hours = 1e-9
     runner.learn(num_learning_iterations=100)
     assert runner.it == 13 and (tmp_path / "model_000013.pt").exists()

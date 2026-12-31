@@ -203,8 +203,8 @@ class ReplayBuffer:
             eligible = self._eligible_slots(hist, valid)
             # Invert the cumulative counts without building a variable-size
             # list of indices. Zero-based ranks skip gaps via right=True.
-            counts = eligible.flatten().cumsum(0, dtype=torch.int32)
-            ranks = self._randint(0, counts[-1], B).int()
+            counts = eligible.flatten().cumsum(0, dtype=torch.int64)
+            ranks = self._randint(0, counts[-1], B)
             slots = torch.searchsorted(counts, ranks, right=True)
             age, env = lo + slots // self.N, slots % self.N
         return self._starts_at(age, env, hist)
