@@ -194,14 +194,13 @@ def test_device_writes_expire_starts_and_reject_incomplete_windows() -> None:
 
 
 def test_mutable_eligibility_callback_is_rechecked() -> None:
-    buf = _sampling_runner(False, [0, 5, 8]).buffer
-    horizon = 4
+    buf = _sampling_runner(False, [0, 8, 5]).buffer
+    horizons = iter((4, 5))
 
     def valid(f: torch.Tensor) -> torch.Tensor:
-        return f + horizon <= 9
+        return f + next(horizons) <= 9
 
     assert buf.sample_starts(1, 1, valid=valid)[0]["f"].item() == 5
-    horizon = 5
     with pytest.raises(RuntimeError, match="no valid start"):
         buf.sample_starts(1, 1, valid=valid)
 

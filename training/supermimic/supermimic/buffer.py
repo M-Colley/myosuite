@@ -198,18 +198,23 @@ class ReplayBuffer:
 
     def check_starts(
         self, hist: int, valid: Callable[[torch.Tensor], torch.Tensor] | None
-    ) -> None:
-        """Check before CUDA capture or replay while a host exception is safe."""
+    ) -> torch.Tensor | None:
+        """Check before capture or replay. Return the mask if one was evaluated."""
         writes = self._snapshot_writes()
-        if writes < self._expires and self._checked == (hist, valid):
-            return
+        if (
+            isinstance(valid, StartFilter)
+            and writes < self._expires
+            and self._checked == (hist, valid)
+        ):
+            return None
         capacity = self.T - self.reserve
         size = min(writes, capacity)
         if size <= max(hist, 1):
             raise ValueError("replay needs room for history and a previous action")
         if valid is None:
-            return
-        eligible = self._eligible_slots(hist, valid).any(dim=1)
+            return None
+        slots = self._eligible_slots(hist, valid)
+        eligible = slots.any(dim=1)
         offsets = torch.arange(1, len(eligible) + 1, device=self.device)
         remaining = int((offsets * eligible).max())
         if not remaining:
@@ -221,6 +226,7 @@ class ReplayBuffer:
         if isinstance(valid, StartFilter):
             self._expires = writes + (capacity - size) + remaining
             self._checked = (hist, valid)
+        return slots
 
     def sample_starts(
         self,
@@ -231,12 +237,13 @@ class ReplayBuffer:
     ) -> tuple[dict, dict]:
         """Draw uniformly with replacement, then gather each state and its history."""
         lo = max(hist, 1)
-        self.check_starts(hist, valid)
+        eligible = self.check_starts(hist, valid)
         if valid is None:
             age = self._randint(lo, self._size(), B)
             env = torch.randint(0, self.N, (B,), device=self.device)
         else:
-            eligible = self._eligible_slots(hist, valid)
+            if eligible is None:
+                eligible = self._eligible_slots(hist, valid)
             # Invert the cumulative counts without building a variable-size
             # list of indices. Zero-based ranks skip gaps via right=True.
             counts = eligible.flatten().cumsum(0, dtype=torch.int64)
