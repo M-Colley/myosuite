@@ -126,6 +126,15 @@ class ClipRowGrad(torch.autograd.Function):
         )
 
 
+def _start_filter(motion, horizon):
+    """A fixed eligibility rule for the lifetime of a policy graph."""
+
+    def valid(f):
+        return f + horizon <= motion.clip_end[motion.clip_id[f]]
+
+    return valid
+
+
 class Graphed:
     """Run ``fn`` eagerly until ``ready()``; then eagerly on a side stream for ``warmup`` calls, capture it as a CUDA
     graph on the next call and replay it from then on (BlinkMimic). Each call is one update; the outputs are cloned
@@ -586,10 +595,7 @@ class SuperMimicRunner:
 
     def sample_valid_starts(self, B: int):
         starts, hists, n = [], [], 0
-        m, H = self.motion, self.cfg.horizon
-
-        def valid(f):
-            return f + H <= m.clip_end[m.clip_id[f]]
+        valid = self.valid_start
 
         if self.cfg.no_sync:
             return self.buffer.sample_starts(B, self.hist, valid=valid)
@@ -741,6 +747,9 @@ class SuperMimicRunner:
         """A new replay buffer and episode returns, the env's observation, and with collect_graph the collector (it
         writes at the buffer's device-side write head)."""
         c, u = self.cfg, self.uenv
+        if not (self.motion.clip_len > c.horizon).any():
+            raise ValueError("no motion clip fits the imagination horizon")
+        self.valid_start = _start_filter(self.motion, c.horizon)
         self.buffer = ReplayBuffer(
             c.buffer_steps,
             u.num_envs,
@@ -831,7 +840,13 @@ class SuperMimicRunner:
                        "policy": Graphed(self.policy_update, lambda: self.pi_avg is None or self._ema_n > 0)}  # fmt: skip
         if c.overlap_wm:
             self.wm_stream = torch.cuda.Stream(device=self.device)
-        return self.graphs["wm"], self.graphs["policy"]
+
+        def policy_update():
+            # Captured code cannot raise a host exception on empty replay.
+            self.buffer.check_starts(self.hist, self.valid_start)
+            return self.graphs["policy"]()
+
+        return self.graphs["wm"], policy_update
 
     @torch.no_grad()
     def sync_wm_imag(self):

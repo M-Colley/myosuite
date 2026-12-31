@@ -41,8 +41,11 @@ def test_captured_sampling_uses_the_current_snapshot_when_all_draws_miss() -> No
     buf.use_sample_snapshot(reserve=1)
     buf._randint = lambda lo, hi, n: torch.ones(n, dtype=torch.long, device="cuda")
 
+    def valid(f):
+        return f + 4 <= 9
+
     def sample():
-        return buf.sample_starts(2, 1, valid=lambda f: f + 4 <= 9)
+        return buf.sample_starts(2, 1, valid=valid)
 
     sample()  # eager warmup
     graph = torch.cuda.CUDAGraph()
@@ -51,10 +54,17 @@ def test_captured_sampling_uses_the_current_snapshot_when_all_draws_miss() -> No
     for f in (7, 8, 2):
         buf.add({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
     buf.snapshot()  # [7, 8, 2]. The draw sees only frame 8. Frame 1 is reserved.
+    buf.check_starts(1, valid)
     graph.replay()
     assert s["f"].tolist() == [2, 2] and h["f"].tolist() == [[2], [2]]
     assert torch.all(s["s"] == 2) and torch.all(h["s"] == 2)
     assert torch.all(s["last_a"] == 8)
+    for _ in range(2):
+        buf.add({k: torch.full_like(v[0], 8) for k, v in buf.data.items()})
+        buf.snapshot()
+    with pytest.raises(RuntimeError, match="no valid start"):
+        buf.check_starts(1, valid)
+    assert torch.ones(1, device="cuda").item() == 1
 
 
 def test_graphed_replays_the_captured_update() -> None:

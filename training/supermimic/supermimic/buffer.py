@@ -56,7 +56,8 @@ class ReplayBuffer:
         # collection runs), so that updates running concurrently with a collection never see its writes; the fill
         # level is capped at T - reserve, keeping the next `reserve` rows (the ones being overwritten) out of reach
         self.sample_ptr_t = self.sample_size_t = None
-        self.sample_size = None
+        self.writes, self.sample_writes = 0, None
+        self._checked, self._expires = None, 0
         self.reserve = 0
 
     def use_device_ptr(self):
@@ -69,19 +70,19 @@ class ReplayBuffer:
         assert self.ptr_t is not None and 0 < reserve < self.T
         self.sample_ptr_t, self.sample_size_t = self.ptr_t.clone(), self.size_t.clone()
         self.reserve = reserve
+        self._expires = 0  # The smaller capacity can evict a checked start.
         self.snapshot()
 
     def snapshot(self):
         """The write head and fill level that sampling reads until the next snapshot (on the current stream)."""
-        self.sample_size = min(self.size, self.T - self.reserve)
+        self.sample_writes = self.writes
         self.sample_ptr_t.copy_(self.ptr_t)
         self.sample_size_t.copy_(torch.clamp(self.size_t, max=self.T - self.reserve))
 
     def add(self, tr: dict):
         for k in self.fields:
             self.data[k][self.ptr] = tr[k]
-        self.ptr = (self.ptr + 1) % self.T
-        self.size = min(self.size + 1, self.T)
+        self.advance_host()
         if self.ptr_t is not None:
             self.ptr_t.fill_(self.ptr)
             self.size_t.fill_(self.size)
@@ -96,6 +97,7 @@ class ReplayBuffer:
         self.size_t.copy_(torch.clamp(self.size_t + 1, max=self.T))
 
     def advance_host(self):
+        self.writes += 1
         self.ptr = (self.ptr + 1) % self.T
         self.size = min(self.size + 1, self.T)
 
@@ -154,34 +156,68 @@ class ReplayBuffer:
         return out
 
     def _eligible_slots(self, hist: int, valid):
-        """Frame eligibility for each age and env inside the sampling snapshot."""
         lo = max(hist, 1)  # row 0 has no previous action
         ages = torch.arange(lo, self.T - self.reserve, device=self.device)
         size = self._size()
         # Keep a fixed shape while filling. Clamp before indexing to avoid
         # even reading rows that the concurrent collector may overwrite.
         rows = self._row(ages.clamp_max(size - 1))
-        return (valid(self.data["f"][rows]) & (ages < size)[:, None]).flatten()
+        return valid(self.data["f"][rows]) & (ages < size)[:, None]
+
+    def check_starts(self, hist: int, valid):
+        """Check before CUDA capture or replay while a host exception is safe."""
+        writes = self.writes if self.sample_writes is None else self.sample_writes
+        if writes < self._expires and self._checked == (hist, valid):
+            return
+        capacity = self.T - self.reserve
+        size = min(writes, capacity)
+        if size <= max(hist, 1):
+            raise ValueError("replay needs room for history and a previous action")
+        eligible = self._eligible_slots(hist, valid).any(dim=1)
+        offsets = torch.arange(1, len(eligible) + 1, device=self.device)
+        remaining = int((offsets * eligible).max())
+        if not remaining:
+            raise RuntimeError("no valid start for the imagination horizon in replay")
+        # The newest eligible row still has its history until these writes
+        # fill the unused space and evict its earliest required action.
+        self._expires = writes + (capacity - size) + remaining
+        self._checked = (hist, valid)
+
+    def _sample_snapshot_indices(self, B: int, hist: int, valid, *, no_sync: bool):
+        """Sample uniformly with replacement over eligible (age, env) pairs."""
+        eligible = self._eligible_slots(hist, valid)
+        # Invert the cumulative counts without building a variable-size list
+        # of valid indices. Zero-based ranks skip gaps via right=True.
+        counts = eligible.flatten().cumsum(0, dtype=torch.int32)
+        total = counts[-1]
+        if not no_sync and not total:
+            raise RuntimeError("no valid start for the imagination horizon in replay")
+        ranks = (torch.rand(B, device=self.device) * total).int()
+        slots = torch.searchsorted(counts, ranks.clamp_max(total - 1), right=True)
+        return max(hist, 1) + slots // self.N, slots % self.N
 
     def sample_valid_snapshot(self, B: int, hist: int, valid):
         """Sample uniformly from all eligible rows when an eager draw misses."""
-        slots = self._eligible_slots(hist, valid).nonzero().flatten()
-        if not len(slots):
-            raise RuntimeError("no valid start for the imagination horizon in replay")
-        slot = slots[torch.randint(len(slots), (B,), device=self.device)]
-        return self._starts_at(max(hist, 1) + slot // self.N, slot % self.N, hist)
+        age, env = self._sample_snapshot_indices(B, hist, valid, no_sync=False)
+        return self._starts_at(age, env, hist)
 
     def sample_starts(self, B: int, hist: int, *, valid=None):
         """Start points and history, optionally filtering the draw on the device."""
         # Check the host mirror without synchronizing the device. Fill only
         # grows after warmup, so this bound also holds during graph replay.
-        size = self.size if self.sample_size is None else self.sample_size
+        size = (
+            self.size
+            if self.sample_writes is None
+            else min(self.sample_writes, self.T - self.reserve)
+        )
         if size <= max(hist, 1):
             raise ValueError("replay needs room for history and a previous action")
         draws = B if valid is None else 2 * B
         age = self._randint(max(hist, 1), self._size(), draws)
         env = torch.randint(0, self.N, (draws,), device=self.device)
         if valid is not None:
+            if age.is_cuda:
+                self.check_starts(hist, valid)
             # Filter before gathering states and histories. Keep draw order,
             # cycling the valid prefix only when fewer than B starts fit.
             ok = valid(self.data["f"][self._row(age), env])
@@ -191,12 +227,11 @@ class ReplayBuffer:
             age, env = age[idx], env[idx]
             if age.is_cuda or not count:
                 # CUDA cannot branch on count, even outside graph capture.
-                found, slot = self._eligible_slots(hist, valid).max(dim=0)
-                torch._assert_async(
-                    found, "no valid start for the imagination horizon in replay"
+                fallback_age, fallback_env = self._sample_snapshot_indices(
+                    B, hist, valid, no_sync=age.is_cuda
                 )
-                age = torch.where(count > 0, age, max(hist, 1) + slot // self.N)
-                env = torch.where(count > 0, env, slot % self.N)
+                age = torch.where(count > 0, age, fallback_age)
+                env = torch.where(count > 0, env, fallback_env)
         return self._starts_at(age, env, hist)
 
     def _starts_at(self, age: torch.Tensor, env: torch.Tensor, hist: int):

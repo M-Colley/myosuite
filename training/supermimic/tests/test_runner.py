@@ -96,14 +96,21 @@ def test_policy_update_stays_in_a_short_clip(body: Any, tmp_path: Path) -> None:
         env.close()
 
 
-@pytest.mark.parametrize("no_sync", [True, False])
-def test_sampling_recovers_a_missed_start_and_rejects_an_empty_snapshot(
-    no_sync: bool, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_collection_rejects_an_impossible_horizon(clips: Path) -> None:
+    env, runner = _make(str(clips / "clip0.npz"))
+    try:
+        runner.cfg.horizon = int(runner.motion.clip_len.max())
+        with pytest.raises(ValueError, match="no motion clip fits"):
+            runner.init_collection()
+    finally:
+        env.close()
+
+
+def _sampling_runner(no_sync: bool, frames: list[int]) -> Any:
     from types import SimpleNamespace
 
     from supermimic.buffer import ReplayBuffer
-    from supermimic.runner import SuperMimicRunner
+    from supermimic.runner import _start_filter
 
     buf = ReplayBuffer(10, 1, 4, 2, 1, "cpu")
     runner = SimpleNamespace(
@@ -114,10 +121,40 @@ def test_sampling_recovers_a_missed_start_and_rejects_an_empty_snapshot(
             clip_end=torch.tensor([9]), clip_id=torch.zeros(10, dtype=torch.long)
         ),
     )
-    for f in [0, 1, 8, 8, 8, 8, 8, 8, 8]:
+    runner.valid_start = _start_filter(runner.motion, runner.cfg.horizon)
+    for f in frames:
         buf.add({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
     buf.use_device_ptr()
     buf.use_sample_snapshot(reserve=1)
+    return runner
+
+
+@pytest.mark.parametrize("no_sync", [True, False])
+def test_sampling_uses_all_eligible_slots_when_a_draw_misses(
+    no_sync: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from supermimic.runner import SuperMimicRunner
+
+    runner = _sampling_runner(no_sync, [0, 8, 1, 8, 8, 8, 2, 8, 8])
+    # Force every candidate to frame 8. Only frames 1 and 2 fit the horizon.
+    monkeypatch.setattr(
+        runner.buffer, "_randint", lambda lo, hi, n: torch.ones(n, dtype=torch.long)
+    )
+    torch.manual_seed(42)
+    s, h = SuperMimicRunner.sample_valid_starts(runner, 4096)
+    assert torch.equal(s["f"], h["f"][:, 0])
+    assert torch.all((s["f"] == 1) | (s["f"] == 2))
+    assert 0.45 < (s["f"] == 1).float().mean() < 0.55
+
+
+@pytest.mark.parametrize("no_sync", [True, False])
+def test_sampling_recovers_a_missed_start_and_rejects_an_empty_snapshot(
+    no_sync: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from supermimic.runner import SuperMimicRunner
+
+    runner = _sampling_runner(no_sync, [0, 1, 8, 8, 8, 8, 8, 8, 8])
+    buf = runner.buffer
     # Both draws miss the only usable row. A retry loop exhausts this iterator.
     draws = iter([torch.tensor([7, 2, 8, 7])] * 2)
     monkeypatch.setattr(buf, "_randint", lambda *_: next(draws))

@@ -124,7 +124,8 @@ class SuperMimicRunnerCfg(RslRlBaseRunnerCfg):
     """Remove the host-device synchronizations of the update loop: the normalizers' freeze test, the sampling of
     imagination starts (fixed-size selection) and the finite-gradient test before the policy step (the
     gradient is zeroed and the step gated on the device: needs fused_adam). A short draw repeats valid
-    starts. If a draw misses entirely, the fallback reads eligible starts from the current snapshot."""
+    starts. A complete miss samples uniformly from the current eligible snapshot. CUDA checks on
+    the host that a start exists at warmup and when the last confirmed start can leave replay."""
     pi_lr_mult: float = 1.0
     """Policy learning rate = lr x this (world model and critic keep lr)."""
     lr_decay_ret: float = 0.0
