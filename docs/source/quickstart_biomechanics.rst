@@ -251,6 +251,67 @@ The high-level playback steps are:
 4. Extract muscle forces or contact forces, or run inverse dynamics / static optimization.
 
 
+Preparing Recorded Force Plates
+-------------------------------
+
+Convert C3D force plates during dataset preparation. Write the force that the ground applies to the body in N, the centre of pressure in m and the free moment about that point in N·m. Use the motion's lab axes, origin and clock in seconds. Check the sign against a loaded plate. In a standing trial the total upward force should approximate body weight.
+
+This example uses OpenSim's `walking2.c3d <https://github.com/opensim-org/opensim-core/blob/330ff3210b99fd9e67929c1e72753cffd6379672/OpenSim/Tests/shared/walking2.c3d>`_ and ``ezc3d`` 1.7.3. Install the capture extra from the repository root with ``pip install -e ".[capture]"``.
+
+The recording starts at zero and uses an upward Z axis. The right foot lands on plate 1 and the left foot on plate 2. The example keeps the recorded signs and treats vertical forces at or below 50 N as unloaded to suppress this trial's baseline offsets. Verify the units, contact threshold and foot assignments for each recording.
+
+.. code-block:: python
+
+   import xml.etree.ElementTree as ET
+
+   import ezc3d
+   import numpy as np
+
+   trial = ezc3d.c3d("walking2.c3d", extract_forceplat_data=True)
+   analog = trial["header"]["analogs"]
+   plates = trial["data"]["platform"]
+   time = np.arange(plates[0]["force"].shape[1]) / analog["frame_rate"]
+   columns, labels = [time], ["time"]
+   doc = ET.Element("OpenSimDocument", Version="40000")
+   loads = ET.SubElement(doc, "ExternalLoads", name="walking2")
+   objects = ET.SubElement(loads, "objects")
+   for plate, body in zip(plates, ("calcn_r", "calcn_l"), strict=True):
+       load = ET.SubElement(objects, "ExternalForce", name=body)
+       ET.SubElement(load, "applied_to_body").text = body
+       ET.SubElement(load, "force_expressed_in_body").text = "ground"
+       ET.SubElement(load, "point_expressed_in_body").text = "ground"
+       loaded = plate["force"][2] > 50
+       for kind, values in (
+           ("force", plate["force"]),
+           ("point", plate["center_of_pressure"] / 1000),
+           ("torque", plate["Tz"] / 1000),
+       ):
+           prefix = f"{body}_{kind}_"
+           ET.SubElement(load, f"{kind}_identifier").text = prefix
+           labels.extend(prefix + axis for axis in "xyz")
+           columns.append(np.where(loaded, values, 0).T)
+
+   header = f"walking2\nversion=1\nnRows={len(time)}\nnColumns={len(labels)}\nendheader\n"
+   np.savetxt("forces.mot", np.column_stack(columns), delimiter="\t",
+              header=header + "\t".join(labels), comments="")
+   ET.SubElement(loads, "datafile").text = "forces.mot"
+   ET.ElementTree(doc).write("loads.xml", encoding="utf-8", xml_declaration=True)
+
+At 2.35 s, the left plate should give 531.67 N upward and a free moment of −0.787 N·m about Z. Compare with the `OpenSim reference table <https://github.com/opensim-org/opensim-core/blob/330ff3210b99fd9e67929c1e72753cffd6379672/OpenSim/Common/Test/std_cop_walking2_grfs.sto>`_.
+
+For a MyoLeg motion fitted to this trial, pass the aligned ``qpos`` and sample times ``time_s`` to MyoSuite. The identity quaternion below assumes the lab frame already matches the MuJoCo world. Use the same ground rotation for motion and loads. If you translate the root by a world offset ``d``, add ``R.T @ d`` to each pressure centre in lab coordinates, where ``R`` rotates lab vectors into the world.
+
+.. code-block:: python
+
+   from myosuite.biomechanics.opensim_grf import opensim_grf_to_qfrc
+   from myosuite.biomechanics.opensim_motion import read_opensim_motion
+
+   qfrc = opensim_grf_to_qfrc(
+       model, qpos, time_s, read_opensim_motion("forces.mot"), "loads.xml",
+       ground_quat=(1, 0, 0, 0),
+   )
+
+
 Body Centre of Mass and Ground Reaction Forces
 -----------------------------------------------
 
