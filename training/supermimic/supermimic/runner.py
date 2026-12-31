@@ -29,6 +29,7 @@ import gc
 import math
 import os
 import time
+from collections.abc import Callable
 from dataclasses import asdict, fields
 
 import torch
@@ -60,6 +61,7 @@ from supermimic.mirror import Mirror
 from supermimic.task import TaskView
 from myosuite.envs.myo.backends.mjlab.tasks.mdp import SYNC_TERM
 from myosuite.envs.myo.tasks.mimic.tracking.models import compiled_body, model_version
+from myosuite.envs.myo.tasks.mimic.tracking.motion import MotionLib
 from myosuite.utils.deployment_manifest import model_identity
 
 
@@ -126,10 +128,12 @@ class ClipRowGrad(torch.autograd.Function):
         )
 
 
-def _start_filter(motion, horizon):
+def _start_filter(
+    motion: MotionLib, horizon: int
+) -> Callable[[torch.Tensor], torch.Tensor]:
     """A fixed eligibility rule for the lifetime of a policy graph."""
 
-    def valid(f):
+    def valid(f: torch.Tensor) -> torch.Tensor:
         return f + horizon <= motion.clip_end[motion.clip_id[f]]
 
     return valid
@@ -141,7 +145,15 @@ class Graphed:
     out of the graph's pool. ``own``: captured on its own stream (its own cuBLAS workspace) with its own random state,
     so that it can replay concurrently with other graphs (overlap_wm)."""
 
-    def __init__(self, fn, ready, warmup: int = 3, own: bool = False, *, check=None):
+    def __init__(
+        self,
+        fn: Callable,
+        ready: Callable[[], bool],
+        warmup: int = 3,
+        own: bool = False,
+        *,
+        check: Callable[[], None] | None = None,
+    ) -> None:
         self.check = check
         self.fn, self.ready, self.warmup, self.calls, self.graph, self.out = (
             fn,
@@ -596,7 +608,7 @@ class SuperMimicRunner:
             e_touch.detach(),
         )
 
-    def sample_valid_starts(self, B: int):
+    def sample_valid_starts(self, B: int) -> tuple[dict, dict]:
         if self.valid_horizon != self.cfg.horizon:
             self.valid_horizon = self.cfg.horizon
             self.valid_start = _start_filter(self.motion, self.valid_horizon)
@@ -820,21 +832,25 @@ class SuperMimicRunner:
             self.obs = obs
 
     # ------------------------------------------------------------------ one training iteration
-    def make_graphs(self):
+    def make_graphs(self) -> tuple[Graphed, Graphed]:
         """cuda_graph: the world-model and policy updates as Graphed (captured after their warm-up calls); with
         overlap_wm the world model's on its own stream and random state. Returns them."""
         c = self.cfg
-        self.valid_horizon = horizon = c.horizon
-        self.valid_start = valid = _start_filter(self.motion, horizon)
         buffer = self.buffer
+        if buffer.ptr_t is None:
+            buffer.use_device_ptr()
+        horizon = c.horizon
+        valid = _start_filter(self.motion, horizon)
 
-        def check_policy():
+        def check_policy() -> None:
             if self.buffer is not buffer:
                 raise RuntimeError("replay buffer changed: rebuild the CUDA graphs")
             if self.cfg.horizon != horizon:
                 raise RuntimeError("horizon changed: rebuild the CUDA graphs")
-            # Captured code cannot raise a host exception on empty replay.
-            buffer.check_starts(self.hist, valid)
+            # Eager sampling may have used another horizon since warmup.
+            # Capture must use the exact predicate checked on the host.
+            self.valid_horizon, self.valid_start = horizon, valid
+            buffer.check_starts(self.hist, self.valid_start)
 
         self.graphs = {
             "wm": Graphed(self.wm_update, lambda: True, own=c.overlap_wm),
@@ -923,6 +939,8 @@ class SuperMimicRunner:
         col = self.collector
         overlap = col is not None and col.overlap
         if overlap and self.can_overlap(it):
+            if n > self.buffer.reserve:
+                raise ValueError("collection exceeds the replay snapshot reserve")
             main, side = torch.cuda.current_stream(), self.collect_stream
             col.pull_policy()
             col.push_norms()
@@ -958,8 +976,6 @@ class SuperMimicRunner:
             # captured sampling reads the buffer's write head and fill level on the device, so the updates are captured
             # at once (after three eager warm-up calls each) instead of once the buffer is full; the policy update's
             # capture waits for the first (eager) EMA copy of the policy
-            if self.buffer.ptr_t is None:
-                self.buffer.use_device_ptr()
             wm_update, policy_update = self.make_graphs()
         else:
             assert not c.overlap_wm, (

@@ -13,6 +13,8 @@ Ported from muscle-supermimic (github.com/kaibohex/muscle-supermimic, Apache-2.0
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import torch
 
 
@@ -157,7 +159,9 @@ class ReplayBuffer:
         )
         return out
 
-    def _eligible_slots(self, hist: int, valid):
+    def _eligible_slots(
+        self, hist: int, valid: Callable[[torch.Tensor], torch.Tensor]
+    ) -> torch.Tensor:
         lo = max(hist, 1)  # row 0 has no previous action
         ages = torch.arange(lo, self.T - self.reserve, device=self.device)
         size = self._size()
@@ -166,7 +170,9 @@ class ReplayBuffer:
         rows = self._row(ages.clamp_max(size - 1))
         return valid(self.data["f"][rows]) & (ages < size)[:, None]
 
-    def check_starts(self, hist: int, valid):
+    def check_starts(
+        self, hist: int, valid: Callable[[torch.Tensor], torch.Tensor] | None
+    ) -> None:
         """Check before CUDA capture or replay while a host exception is safe."""
         if (
             self.sample_writes is not None
@@ -192,7 +198,13 @@ class ReplayBuffer:
         self._expires = writes + (capacity - size) + remaining
         self._checked = (hist, valid)
 
-    def sample_starts(self, B: int, hist: int, *, valid=None):
+    def sample_starts(
+        self,
+        B: int,
+        hist: int,
+        *,
+        valid: Callable[[torch.Tensor], torch.Tensor] | None = None,
+    ) -> tuple[dict, dict]:
         """Draw uniformly with replacement, then gather each state and its history."""
         lo = max(hist, 1)
         self.check_starts(hist, valid)
@@ -209,7 +221,9 @@ class ReplayBuffer:
             age, env = lo + slots // self.N, slots % self.N
         return self._starts_at(age, env, hist)
 
-    def _starts_at(self, age: torch.Tensor, env: torch.Tensor, hist: int):
+    def _starts_at(
+        self, age: torch.Tensor, env: torch.Tensor, hist: int
+    ) -> tuple[dict, dict]:
         """Gather each start and its history, oldest first, clamped to the episode."""
         keys = ("s", "act", "touch", "f", "ep_step")
         start = self._get(age, env, keys)

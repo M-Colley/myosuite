@@ -131,15 +131,13 @@ def main():
         set_lr(o, c.lr)
     wm_update, policy_update = runner.wm_update, runner.policy_update
     if c.cuda_graph:  # as learn(): the updates captured after three warm-up calls each (the policy's after the EMA copy)
-        if runner.buffer.ptr_t is None:
-            runner.buffer.use_device_ptr()
         wm_update, policy_update = runner.make_graphs()
     else:
         runner.graphs = None
     step_acc, t = 0.0, {"collect": 0.0, "wm": 0.0, "policy": 0.0, "overlapped": 0.0}
     metrics = ("wm", "wm8", "wmt", "pi", "v", "ir", "gn", "surv", "clip")
 
-    def next_steps():
+    def next_steps() -> int:
         nonlocal step_acc
         step_acc += 1.0 / c.utd
         n = int(step_acc)

@@ -40,10 +40,10 @@ def test_captured_sampling_uses_the_current_eligible_snapshot() -> None:
     buf.use_device_ptr()
     buf.use_sample_snapshot(reserve=1)
 
-    def valid(f):
+    def valid(f: torch.Tensor) -> torch.Tensor:
         return f + 4 <= 9
 
-    def sample():
+    def sample() -> tuple[dict, dict]:
         return buf.sample_starts(2, 1, valid=valid)
 
     sample()  # eager warmup
@@ -149,11 +149,23 @@ def test_updates_run_as_cuda_graphs(clips: Path, tmp_path: Path) -> None:
     assert any(
         not torch.equal(v, pi_before[k]) for k, v in runner.pi.state_dict().items()
     )
+    from supermimic.runner import STATS
+
+    runner.init_collection()
+    runner.collect(20, {k: [] for k in STATS})
+    assert runner.buffer.ptr_t is None
     _, update = runner.make_graphs()
+    assert runner.buffer.ptr_t is not None
     assert update is runner.graphs["policy"] and update.graph is None
+    for _ in range(update.warmup):
+        update()
     runner.cfg.horizon += 1
+    runner.sample_valid_starts(1)
     with pytest.raises(RuntimeError, match="rebuild the CUDA graphs"):
         update(record=None)
+    runner.cfg.horizon -= 1
+    update(record=None)
+    assert update.graph is not None
 
 
 def test_the_recipe_collects_as_a_cuda_graph_concurrently(
@@ -186,11 +198,21 @@ def test_the_recipe_collects_as_a_cuda_graph_concurrently(
     from supermimic.runner import STATS
 
     assert runner.can_overlap(12) and runner.can_overlap_wm(12)
+    calls = col.calls, runner.graphs["wm"].calls, runner.graphs["policy"].calls
+    with pytest.raises(ValueError, match="exceeds the replay snapshot reserve"):
+        runner.iterate(
+            12, buf.reserve + 1, {}, {}, runner.graphs["wm"], runner.graphs["policy"]
+        )
+    assert calls == (
+        col.calls,
+        runner.graphs["wm"].calls,
+        runner.graphs["policy"].calls,
+    )
     main = torch.cuda.current_stream()
     waited = []
     wait_stream = torch.cuda.Stream.wait_stream
 
-    def wait(stream, other):
+    def wait(stream: torch.cuda.Stream, other: torch.cuda.Stream) -> None:
         if stream == main:
             waited.append(other)
         return wait_stream(stream, other)
