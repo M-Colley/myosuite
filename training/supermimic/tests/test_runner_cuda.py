@@ -31,7 +31,7 @@ pytestmark = [
 GRAPH = dict(cuda_graph=True, collect_graph=False, overlap_collect=False)
 
 
-def test_captured_sampling_uses_the_current_snapshot_when_all_draws_miss() -> None:
+def test_captured_sampling_uses_the_current_eligible_snapshot() -> None:
     from supermimic.buffer import ReplayBuffer
 
     buf = ReplayBuffer(4, 1, 4, 2, 1, "cuda")
@@ -39,7 +39,6 @@ def test_captured_sampling_uses_the_current_snapshot_when_all_draws_miss() -> No
         buf.add({k: torch.ones_like(v[0]) for k, v in buf.data.items()})
     buf.use_device_ptr()
     buf.use_sample_snapshot(reserve=1)
-    buf._randint = lambda lo, hi, n: torch.ones(n, dtype=torch.long, device="cuda")
 
     def valid(f):
         return f + 4 <= 9
@@ -53,7 +52,7 @@ def test_captured_sampling_uses_the_current_snapshot_when_all_draws_miss() -> No
         s, h = sample()
     for f in (7, 8, 2):
         buf.add({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
-    buf.snapshot()  # [7, 8, 2]. The draw sees only frame 8. Frame 1 is reserved.
+    buf.snapshot()  # [7, 8, 2]. Only 2 fits. Frame 1 is reserved.
     buf.check_starts(1, valid)
     graph.replay()
     assert s["f"].tolist() == [2, 2] and h["f"].tolist() == [[2], [2]]
@@ -142,6 +141,10 @@ def test_updates_run_as_cuda_graphs(clips: Path, tmp_path: Path) -> None:
     assert any(
         not torch.equal(v, pi_before[k]) for k, v in runner.pi.state_dict().items()
     )
+    _, update = runner.make_graphs()
+    runner.cfg.horizon += 1
+    with pytest.raises(RuntimeError, match="rebuild the CUDA graphs"):
+        update()
 
 
 def test_the_recipe_collects_as_a_cuda_graph_concurrently(

@@ -134,7 +134,18 @@ def main():
         if runner.buffer.ptr_t is None:
             runner.buffer.use_device_ptr()
         wm_update, policy_update = runner.make_graphs()
+    else:
+        runner.graphs = None
     step_acc, t = 0.0, {"collect": 0.0, "wm": 0.0, "policy": 0.0, "overlapped": 0.0}
+    metrics = ("wm", "wm8", "wmt", "pi", "v", "ir", "gn", "surv", "clip")
+
+    def next_steps():
+        nonlocal step_acc
+        step_acc += 1.0 / c.utd
+        n = int(step_acc)
+        step_acc -= n
+        return n
+
     n_overlapped = 0
     t0 = time.time()
     for it in range(args.warmup + args.iters):
@@ -150,16 +161,11 @@ def main():
                 flush=True,
             )
             t0 = time.time()
-        step_acc += 1.0 / c.utd
-        n = int(step_acc)
-        step_acc -= n
+        n = next_steps()
         if (
             c.overlap_collect or c.overlap_wm
         ):  # the runner's iteration, as learn() runs it
-            agg = {
-                k: []
-                for k in ("wm", "wm8", "wmt", "pi", "v", "ir", "gn", "surv", "clip")
-            }
+            agg = {k: [] for k in metrics}
             sync()
             t1 = time.time()
             overlapped = runner.can_overlap(it) or runner.can_overlap_wm(it)
@@ -210,11 +216,13 @@ def main():
         from torch.profiler import ProfilerActivity, profile
 
         with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as prof:
-            for _ in range(args.profile):
-                runner.collect(int(round(1.0 / c.utd)), stats)
-                for _ in range(c.wm_batches):
-                    wm_update()
-                policy_update()
+            # Continue the training schedule so overlapped collection refreshes
+            # the replay snapshot before the next batch of writes.
+            first = args.warmup + args.iters
+            for it in range(first, first + args.profile):
+                agg = {k: [] for k in metrics}
+                runner.iterate(it, next_steps(), stats, agg, wm_update, policy_update)
+                stats = {k: [] for k in stats}
             sync()
         print(
             prof.key_averages().table(

@@ -121,11 +121,9 @@ class SuperMimicRunnerCfg(RslRlBaseRunnerCfg):
     fused_adam: bool = False
     """Fused Adam kernels (with no_sync also the device-side skip of a non-finite policy update)."""
     no_sync: bool = False
-    """Remove the host-device synchronizations of the update loop: the normalizers' freeze test, the sampling of
-    imagination starts (fixed-size selection) and the finite-gradient test before the policy step (the
-    gradient is zeroed and the step gated on the device: needs fused_adam). A short draw repeats valid
-    starts. A complete miss samples uniformly from the current eligible snapshot. CUDA checks on
-    the host that a start exists at warmup and when the last confirmed start can leave replay."""
+    """Gate the normalizers and finite-gradient test on the device (needs fused_adam).
+    Both modes draw uniformly from eligible starts in the current replay snapshot. CUDA checks
+    availability on the host at warmup and when the last confirmed start can leave replay."""
     pi_lr_mult: float = 1.0
     """Policy learning rate = lr x this (world model and critic keep lr)."""
     lr_decay_ret: float = 0.0
@@ -202,7 +200,7 @@ def fast_runner_cfg(**overrides: object) -> SuperMimicRunnerCfg:
     """muscle-supermimic's fast recipe (``scripts/train_blink.sh`` at 8a6244b, 50 Hz control).
 
     BlinkMimic / InstantTrack's method changes as they transfer to muscles: the policy EMA (0.995), Muon on the hidden
-    matrices of policy and world model, no host synchronization, fused Adam, learning rate 4e-4, a 3 x 1024 world model
+    matrices of policy and world model, periodic replay checks (see no_sync), fused Adam, learning rate 4e-4, a 3 x 1024 world model
     with 5 batches per iteration, an imagination batch of 2048, the semi-implicit world model and left-right mirror
     augmentation of half of each world-model batch. Changed for muscles: bootstrapped values clamped to the attainable
     maximum, a 200-iteration world-model warm-up and the policy learning rate at 1x. muscle-supermimic's own: Beta

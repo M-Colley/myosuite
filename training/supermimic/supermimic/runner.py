@@ -594,26 +594,10 @@ class SuperMimicRunner:
         )
 
     def sample_valid_starts(self, B: int):
-        starts, hists, n = [], [], 0
-        valid = self.valid_start
-
-        if self.cfg.no_sync:
-            return self.buffer.sample_starts(B, self.hist, valid=valid)
-        while n < B:
-            s, h = self.buffer.sample_starts(2 * B, self.hist)
-            idx = valid(s["f"]).nonzero(as_tuple=False).squeeze(-1)[: B - n]
-            if len(idx):
-                s, h = (
-                    {k: v[idx] for k, v in s.items()},
-                    {k: v[idx] for k, v in h.items()},
-                )
-            else:
-                s, h = self.buffer.sample_valid_snapshot(B - n, self.hist, valid)
-            starts.append(s)
-            hists.append(h)
-            n += len(s["f"])
-        cat = lambda ds: {k: torch.cat([d[k] for d in ds]) for k in ds[0]}  # noqa: E731
-        return cat(starts), cat(hists)
+        if self.valid_horizon != self.cfg.horizon:
+            self.valid_horizon = self.cfg.horizon
+            self.valid_start = _start_filter(self.motion, self.valid_horizon)
+        return self.buffer.sample_starts(B, self.hist, valid=self.valid_start)
 
     def policy_update(self):
         c, dev, HZ, B = self.cfg, self.device, self.cfg.horizon, self.cfg.pi_batch
@@ -749,7 +733,8 @@ class SuperMimicRunner:
         c, u = self.cfg, self.uenv
         if not (self.motion.clip_len > c.horizon).any():
             raise ValueError("no motion clip fits the imagination horizon")
-        self.valid_start = _start_filter(self.motion, c.horizon)
+        self.valid_horizon = c.horizon
+        self.valid_start = _start_filter(self.motion, self.valid_horizon)
         self.buffer = ReplayBuffer(
             c.buffer_steps,
             u.num_envs,
@@ -841,9 +826,14 @@ class SuperMimicRunner:
         if c.overlap_wm:
             self.wm_stream = torch.cuda.Stream(device=self.device)
 
+        self.valid_horizon = horizon = c.horizon
+        self.valid_start = valid = _start_filter(self.motion, horizon)
+
         def policy_update():
+            if self.cfg.horizon != horizon:
+                raise RuntimeError("horizon changed: rebuild the CUDA graphs")
             # Captured code cannot raise a host exception on empty replay.
-            self.buffer.check_starts(self.hist, self.valid_start)
+            self.buffer.check_starts(self.hist, valid)
             return self.graphs["policy"]()
 
         return self.graphs["wm"], policy_update
