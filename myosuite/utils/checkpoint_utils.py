@@ -84,24 +84,32 @@ def resume_checkpoint(
     """
     from mjlab.utils.os import get_checkpoint_path  # noqa: PLC0415  (optional dep)
 
-    runs = sorted(
-        run.name
-        for run in (experiment_dir.iterdir() if experiment_dir.is_dir() else ())
-        if run.is_dir()
-        and run.name != "wandb_checkpoints"  # mjlab's W&B download cache
-        and re.match(load_run, run.name)
-        and (run.name == load_run or _run_is_for(run, env_id))
-        and any(re.match(load_checkpoint, f.name) for f in run.iterdir())
-    )
-    if not runs:
-        raise ValueError(
-            f"No run of {env_id} in {experiment_dir} matches {load_run!r} and holds a "
-            f"checkpoint matching {load_checkpoint!r} (runs whose params/env.yaml "
-            "records another env id are skipped; pass --agent.load-run <run> to pick "
-            "one explicitly)."
-        )
-    return get_checkpoint_path(
-        experiment_dir, re.escape(runs[-1]) + "$", load_checkpoint
+    runs = experiment_dir.iterdir() if experiment_dir.is_dir() else ()
+    for run in sorted(runs, key=lambda path: path.name, reverse=True):
+        if (
+            not run.is_dir()
+            or run.name == "wandb_checkpoints"
+            or not re.match(load_run, run.name)
+            or (run.name != load_run and not _run_is_for(run, env_id))
+        ):
+            continue
+        # mjlab uses prefix matching, so pass only the eligible filenames for sorting.
+        names = [
+            re.escape(f.name)
+            for f in run.iterdir()
+            if re.match(load_checkpoint, f.name)
+            and not f.name.endswith(".manifest.json")
+            and f.is_file()
+        ]
+        if names:
+            return get_checkpoint_path(
+                experiment_dir, re.escape(run.name) + r"\Z", rf"(?:{'|'.join(names)})\Z"
+            )
+    raise ValueError(
+        f"No run of {env_id} in {experiment_dir} matches {load_run!r} and holds a "
+        f"checkpoint matching {load_checkpoint!r} (runs whose params/env.yaml "
+        "records another env id are skipped; pass --agent.load-run <run> to pick "
+        "one explicitly)."
     )
 
 

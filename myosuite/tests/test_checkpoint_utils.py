@@ -22,6 +22,7 @@ from myosuite.utils.checkpoint_utils import (
     load_policy,
     resume_checkpoint,
 )
+from myosuite.utils.deployment_manifest import write_deployment_manifest
 
 pytestmark = pytest.mark.tier1
 
@@ -188,6 +189,23 @@ def test_resume_checkpoint_follows_mjlab_run_and_checkpoint_selection(
     assert resume_checkpoint(experiment, env_id, other.name) == other / "model_7.pt"
     with pytest.raises(ValueError, match="No run"):
         resume_checkpoint(tmp_path / "missing", env_id)
+
+
+@pytest.mark.parametrize("pattern", ["model_.*.pt", "model_5.pt", r"(?i)MODEL_5\.pt"])
+def test_resume_checkpoint_ignores_deployment_manifests(
+    tmp_path: Path, pattern: str
+) -> None:
+    pytest.importorskip("mjlab")
+    run = _run(tmp_path, "2026-01-01", "env", "model_1.pt", "model_5.pt")
+    checkpoint = run / "model_5.pt"
+    write_deployment_manifest(checkpoint, {})
+    assert resume_checkpoint(tmp_path, "env", run.name, pattern) == checkpoint
+
+    newer = _run(tmp_path, "2026-01-02", "env")
+    write_deployment_manifest(newer / checkpoint.name, {})
+    assert resume_checkpoint(tmp_path, "env", load_checkpoint=pattern) == checkpoint
+    with pytest.raises(ValueError, match="No run"):
+        resume_checkpoint(tmp_path, "env", newer.name, pattern)
 
 
 def test_find_checkpoint_falls_back_to_a_local_baseline(tmp_path: Path) -> None:
