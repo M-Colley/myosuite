@@ -31,13 +31,15 @@ pytestmark = [
 GRAPH = dict(cuda_graph=True, collect_graph=False, overlap_collect=False)
 
 
-def test_captured_sampling_keeps_a_valid_start_when_all_draws_miss() -> None:
+def test_captured_sampling_uses_the_current_snapshot_when_all_draws_miss() -> None:
     from supermimic.buffer import ReplayBuffer
 
     buf = ReplayBuffer(4, 1, 4, 2, 1, "cuda")
     for _ in range(4):
         buf.add({k: torch.ones_like(v[0]) for k, v in buf.data.items()})
     buf.use_device_ptr()
+    buf.use_sample_snapshot(reserve=1)
+    buf._randint = lambda lo, hi, n: torch.ones(n, dtype=torch.long, device="cuda")
 
     def sample():
         return buf.sample_starts(2, 1, valid=lambda f: f + 4 <= 9)
@@ -46,11 +48,13 @@ def test_captured_sampling_keeps_a_valid_start_when_all_draws_miss() -> None:
     graph = torch.cuda.CUDAGraph()
     with torch.cuda.graph(graph):
         s, h = sample()
-    for v in buf.data.values():
-        v.fill_(8)
+    for f in (7, 8, 2):
+        buf.add({k: torch.full_like(v[0], f) for k, v in buf.data.items()})
+    buf.snapshot()  # [7, 8, 2]. The draw sees only frame 8. Frame 1 is reserved.
     graph.replay()
-    assert s["f"].tolist() == [1, 1] and h["f"].tolist() == [[1], [1]]
-    assert torch.all(s["s"] == 1) and torch.all(h["s"] == 1)
+    assert s["f"].tolist() == [2, 2] and h["f"].tolist() == [[2], [2]]
+    assert torch.all(s["s"] == 2) and torch.all(h["s"] == 2)
+    assert torch.all(s["last_a"] == 8)
 
 
 def test_graphed_replays_the_captured_update() -> None:

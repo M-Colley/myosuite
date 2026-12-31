@@ -48,7 +48,6 @@ class ReplayBuffer:
             for k, (shape, dt) in self.fields.items()
         }
         self.ptr, self.size = 0, 0
-        self._start_backup = None
         # cuda_graph (BlinkMimic): device copies of ptr and size, so that sampling captured in a CUDA graph follows the
         # write head and the fill level (uniform draws scaled by them instead of randint with host bounds: the same
         # distribution, another random stream); use_device_ptr() switches them on
@@ -57,6 +56,7 @@ class ReplayBuffer:
         # collection runs), so that updates running concurrently with a collection never see its writes; the fill
         # level is capped at T - reserve, keeping the next `reserve` rows (the ones being overwritten) out of reach
         self.sample_ptr_t = self.sample_size_t = None
+        self.sample_size = None
         self.reserve = 0
 
     def use_device_ptr(self):
@@ -73,6 +73,7 @@ class ReplayBuffer:
 
     def snapshot(self):
         """The write head and fill level that sampling reads until the next snapshot (on the current stream)."""
+        self.sample_size = min(self.size, self.T - self.reserve)
         self.sample_ptr_t.copy_(self.ptr_t)
         self.sample_size_t.copy_(torch.clamp(self.size_t, max=self.T - self.reserve))
 
@@ -152,22 +153,30 @@ class ReplayBuffer:
         )
         return out
 
+    def _eligible_slots(self, hist: int, valid):
+        """Frame eligibility for each age and env inside the sampling snapshot."""
+        lo = max(hist, 1)  # row 0 has no previous action
+        ages = torch.arange(lo, self.T - self.reserve, device=self.device)
+        size = self._size()
+        # Keep a fixed shape while filling. Clamp before indexing to avoid
+        # even reading rows that the concurrent collector may overwrite.
+        rows = self._row(ages.clamp_max(size - 1))
+        return (valid(self.data["f"][rows]) & (ages < size)[:, None]).flatten()
+
     def sample_valid_snapshot(self, B: int, hist: int, valid):
         """Sample uniformly from all eligible rows when an eager draw misses."""
-        lo = max(hist, 1)  # row 0 has no previous action
-        ages = torch.arange(lo, int(self._size()), device=self.device)
-        rows = self._row(ages)
-        slots = valid(self.data["f"][rows]).flatten().nonzero().flatten()
+        slots = self._eligible_slots(hist, valid).nonzero().flatten()
         if not len(slots):
             raise RuntimeError("no valid start for the imagination horizon in replay")
         slot = slots[torch.randint(len(slots), (B,), device=self.device)]
-        return self._starts_at(lo + slot // self.N, slot % self.N, hist)
+        return self._starts_at(max(hist, 1) + slot // self.N, slot % self.N, hist)
 
     def sample_starts(self, B: int, hist: int, *, valid=None):
         """Start points and history, optionally filtering the draw on the device."""
-        # Fill only grows after eager warmup. The oldest history entry needs
-        # one earlier action inside the sampling snapshot.
-        if self._start_backup is None and self._size() <= max(hist, 1):
+        # Check the host mirror without synchronizing the device. Fill only
+        # grows after warmup, so this bound also holds during graph replay.
+        size = self.size if self.sample_size is None else self.sample_size
+        if size <= max(hist, 1):
             raise ValueError("replay needs room for history and a previous action")
         draws = B if valid is None else 2 * B
         age = self._randint(max(hist, 1), self._size(), draws)
@@ -180,24 +189,15 @@ class ReplayBuffer:
             count = ok.sum()
             idx = order[torch.arange(B, device=self.device) % count.clamp_min(1)]
             age, env = age[idx], env[idx]
-        if valid is not None and self._start_backup is None and not count:
-            start, hist_d = self.sample_valid_snapshot(B, hist, valid)
-        else:
-            start, hist_d = self._starts_at(age, env, hist)
-        if valid is not None and age.is_cuda:
-            # Keep a verified transition from eager warmup. A CUDA graph can
-            # reuse it if every draw misses, without scanning or synchronizing.
-            if self._start_backup is None:
-                self._start_backup = [
-                    {k: v[:1].clone() for k, v in group.items()}
-                    for group in (start, hist_d)
-                ]
-            else:
-                found = count > 0
-                for group, backup in zip((start, hist_d), self._start_backup):
-                    for k, v in group.items():
-                        group[k] = torch.where(found, v, backup[k])
-        return start, hist_d
+            if age.is_cuda or not count:
+                # CUDA cannot branch on count, even outside graph capture.
+                found, slot = self._eligible_slots(hist, valid).max(dim=0)
+                torch._assert_async(
+                    found, "no valid start for the imagination horizon in replay"
+                )
+                age = torch.where(count > 0, age, max(hist, 1) + slot // self.N)
+                env = torch.where(count > 0, env, slot % self.N)
+        return self._starts_at(age, env, hist)
 
     def _starts_at(self, age: torch.Tensor, env: torch.Tensor, hist: int):
         """Gather each start and its history, oldest first, clamped to the episode."""
