@@ -376,7 +376,7 @@ def test_supplied_reference_velocity_preserves_states_and_site_kinematics() -> N
 
     model = mujoco.MjModel.from_xml_string(
         '<mujoco><worldbody><body><joint type="hinge"/>'
-        '<geom size="0.1"/><site name="tip" pos="1 0 0"/>'
+        '<geom size="0.1" pos="0.2 0.1 0"/><site name="tip" pos="1 0 0"/>'
         "</body></worldbody></mujoco>"
     )
     poses = np.array([[0.123456789012], [0.223456789012]])
@@ -392,6 +392,9 @@ def test_supplied_reference_velocity_preserves_states_and_site_kinematics() -> N
         velocity = np.zeros(6)
         mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_SITE, 0, velocity, 0)
         np.testing.assert_array_equal(clip.site_xpos[frame, 0], data.site_xpos[0])
+        np.testing.assert_array_equal(
+            clip.site_xmat[frame, 0], data.site_xmat[0].reshape(3, 3)
+        )
         np.testing.assert_array_equal(clip.site_velocity[frame, 0], velocity)
     with pytest.raises(ValueError, match="qvel"):
         motion_clip_from_states(model, poses, 0.01, ("tip",), qvel=np.zeros((1, 1)))

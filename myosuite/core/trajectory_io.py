@@ -577,7 +577,10 @@ def motion_clip_from_states(
     for t, q in enumerate(qpos):
         data.qpos[:] = q
         data.qvel[:] = qvel[t]
-        mujoco.mj_forward(model, data)
+        # Site poses and velocities need no contact detection or force calculation.
+        mujoco.mj_kinematics(model, data)
+        mujoco.mj_comPos(model, data)
+        mujoco.mj_comVel(model, data)
         xpos[t] = data.site_xpos[ids]
         xmat[t] = data.site_xmat[ids[: len(sites)]].reshape(-1, 3, 3)
         for j, sid in enumerate(ids[: len(sites)]):
