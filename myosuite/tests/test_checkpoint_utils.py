@@ -173,6 +173,7 @@ def test_resume_checkpoint_follows_mjlab_run_and_checkpoint_selection(
     experiment = tmp_path / "logs" / "rsl_rl" / "myo_elbow_pose"
     legacy = _run(experiment, "2026-01-01_00-00-00", None, "model_900.pt")
     old = _run(experiment, "2026-02-01_00-00-00", env_id, "model_50.pt", "model_100.pt")
+    (old / "model_999.pt").mkdir()
     other = _run(
         experiment, "2026-03-01_00-00-00", "myoElbowPose1D6MFixed-v0", "model_7.pt"
     )
