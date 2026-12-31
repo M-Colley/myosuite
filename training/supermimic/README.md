@@ -83,8 +83,9 @@ python training/supermimic/scripts/finetune.py --checkpoint <run>/model_008000.p
 python training/supermimic/scripts/bench.py
 ```
 
-The recipe: CUDA-graphed world-model and policy updates and graphed collection on a second stream, no host syncs,
-50 Hz control, horizon 16, a semi-implicit world model with mirror augmentation, a 200-iteration world-model warm-up,
+The fast recipe captures world-model and policy updates in CUDA graphs and runs collection on a second stream. The host checks replay eligibility at warmup and when the newest confirmed start can lose its history. The sampler draws with replacement from the eligible entries in the current snapshot. The draw sequence differs from the earlier rejection sampler for the same seed.
+
+The recipe uses 50 Hz control, horizon 16, a semi-implicit world model with mirror augmentation, a 200-iteration world-model warm-up,
 Beta exploration noise, Muon, policy EMA 0.995. The XMimic systems options give the same updates up to floating-point
 rounding and take about 11 % less time per iteration on one RTX 5090: `kin_unbind` and `gc_freeze` are on by default,
 `hoist_goal` and `muon_batched` in the fast recipe. On a CPU the graph options turn off. Not ported: MS-Human-700, DEP

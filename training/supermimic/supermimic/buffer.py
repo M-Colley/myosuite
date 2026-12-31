@@ -108,10 +108,12 @@ class ReplayBuffer:
 
     def _randint(self, lo: int, hi, B: int) -> torch.Tensor:
         """Uniform integers in [lo, hi), hi a host int or (device-side bounds) a 0-dim tensor."""
-        if self.size_t is None:
+        if isinstance(hi, int):
             return torch.randint(lo, hi, (B,), device=self.device)
         n = hi - lo
-        return lo + torch.minimum((torch.rand(B, device=self.device) * n).long(), n - 1)
+        # A float32 draw has too few distinct values for large replay tables.
+        u = torch.rand(B, dtype=torch.float64, device=self.device)
+        return lo + torch.minimum((u * n).long(), n - 1)
 
     def _row(self, age: torch.Tensor) -> torch.Tensor:
         """Map age-ordered time index (0 = oldest) to the storage row."""
@@ -202,9 +204,8 @@ class ReplayBuffer:
             # Invert the cumulative counts without building a variable-size
             # list of indices. Zero-based ranks skip gaps via right=True.
             counts = eligible.flatten().cumsum(0, dtype=torch.int32)
-            total = counts[-1]
-            ranks = (torch.rand(B, device=self.device) * total).int()
-            slots = torch.searchsorted(counts, ranks.clamp_max(total - 1), right=True)
+            ranks = self._randint(0, counts[-1], B).int()
+            slots = torch.searchsorted(counts, ranks, right=True)
             age, env = lo + slots // self.N, slots % self.N
         return self._starts_at(age, env, hist)
 

@@ -173,6 +173,20 @@ def test_sampling_tracks_the_eager_horizon_and_checks_expired_snapshots() -> Non
         SuperMimicRunner.sample_valid_starts(runner, 2)
 
 
+def test_large_replay_ranks_keep_adjacent_slots_reachable() -> None:
+    from supermimic.buffer import ReplayBuffer
+
+    buf = ReplayBuffer(3, 1, 4, 2, 1, "cpu")
+    buf.use_device_ptr()
+    # Float32 scaling above 2**24 cannot produce odd ranks in this range.
+    total = torch.tensor(2**25 + 1)
+    torch.manual_seed(740)
+    ranks = buf._randint(0, total, 4096)
+    high = ranks[ranks >= 2**24]
+    assert ((ranks >= 0) & (ranks < total)).all()
+    assert 0.45 < (high % 2).float().mean() < 0.55
+
+
 def test_sampling_requires_a_previous_action_inside_the_snapshot() -> None:
     from supermimic.buffer import ReplayBuffer
 
