@@ -1,0 +1,3435 @@
+{
+  "versions": {
+    "newton": "1.9.0",
+    "warp-lang": "1.20.1",
+    "mujoco": "not installed",
+    "mujoco-core": "4.1.0",
+    "mujoco-warp": "4.1.0",
+    "musclemimic-models": "1.0.6",
+    "myosuite": "3.1.0"
+  },
+  "sources": {
+    "newton": null,
+    "warp-lang": null,
+    "mujoco": null,
+    "mujoco-core": null,
+    "mujoco-warp": null,
+    "musclemimic-models": null,
+    "myosuite": {
+      "url": "<local checkout>",
+      "dir_info": {}
+    }
+  },
+  "newton_revision": null,
+  "seconds": 6.662368900026195,
+  "settings": {
+    "device": "cpu",
+    "engine": "cpu",
+    "poses": 2,
+    "steps": 128,
+    "qpos_rtol": 0.0001,
+    "qpos_atol": 0.0001,
+    "force_rtol": 0.001,
+    "force_atol_N": 0.05,
+    "mutation": "10% muscle force/scale increase must exceed the force bounds",
+    "contacts": "native MuJoCo contacts enabled",
+    "default_shape_gap": 0.0,
+    "integrator": "the reference model's, per case",
+    "enable_multiccd": "the reference model's, per case",
+    "kinematic_switchable_roots": false,
+    "nconmax": 2048,
+    "njmax": 8192,
+    "strict_capacity": true
+  },
+  "cases": [
+    {
+      "model": "myoHandPoseRandom-v0",
+      "device": "cpu",
+      "engine": "cpu",
+      "integrator": "euler",
+      "enable_multiccd": true,
+      "identity_mapping": {
+        "body": [
+          {
+            "source_index": 0,
+            "source": "world",
+            "converted_index": 0,
+            "converted": "world"
+          },
+          {
+            "source_index": 1,
+            "source": "myoarm_r_root",
+            "converted_index": 1,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root"
+          },
+          {
+            "source_index": 2,
+            "source": "clavicle_r",
+            "converted_index": 2,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r"
+          },
+          {
+            "source_index": 3,
+            "source": "clavphant_r",
+            "converted_index": 3,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r"
+          },
+          {
+            "source_index": 4,
+            "source": "scapula_r",
+            "converted_index": 4,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r"
+          },
+          {
+            "source_index": 5,
+            "source": "scapphant_r",
+            "converted_index": 5,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r"
+          },
+          {
+            "source_index": 6,
+            "source": "humphant_r",
+            "converted_index": 6,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r"
+          },
+          {
+            "source_index": 7,
+            "source": "humphant1_r",
+            "converted_index": 7,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r"
+          },
+          {
+            "source_index": 8,
+            "source": "humerus_r",
+            "converted_index": 8,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r"
+          },
+          {
+            "source_index": 9,
+            "source": "ulna_r",
+            "converted_index": 9,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r"
+          },
+          {
+            "source_index": 10,
+            "source": "radius_r",
+            "converted_index": 10,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r"
+          },
+          {
+            "source_index": 11,
+            "source": "lunate_r",
+            "converted_index": 11,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r"
+          },
+          {
+            "source_index": 12,
+            "source": "scaphoid_r",
+            "converted_index": 12,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_scaphoid_r"
+          },
+          {
+            "source_index": 13,
+            "source": "pisiform_r",
+            "converted_index": 13,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_pisiform_r"
+          },
+          {
+            "source_index": 14,
+            "source": "triquetrum_r",
+            "converted_index": 14,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_triquetrum_r"
+          },
+          {
+            "source_index": 15,
+            "source": "capitate_r",
+            "converted_index": 15,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r"
+          },
+          {
+            "source_index": 16,
+            "source": "trapezium_r",
+            "converted_index": 16,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r"
+          },
+          {
+            "source_index": 17,
+            "source": "firstmc_r",
+            "converted_index": 17,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r"
+          },
+          {
+            "source_index": 18,
+            "source": "proximal_thumb_r",
+            "converted_index": 18,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r_proximal_thumb_r"
+          },
+          {
+            "source_index": 19,
+            "source": "distal_thumb_r",
+            "converted_index": 19,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r_proximal_thumb_r_distal_thumb_r"
+          },
+          {
+            "source_index": 20,
+            "source": "trapezoid_r",
+            "converted_index": 20,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezoid_r"
+          },
+          {
+            "source_index": 21,
+            "source": "hamate_r",
+            "converted_index": 21,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_hamate_r"
+          },
+          {
+            "source_index": 22,
+            "source": "secondmc_r",
+            "converted_index": 22,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r"
+          },
+          {
+            "source_index": 23,
+            "source": "2proxph_r",
+            "converted_index": 23,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r"
+          },
+          {
+            "source_index": 24,
+            "source": "midph2_r",
+            "converted_index": 24,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r_midph2_r"
+          },
+          {
+            "source_index": 25,
+            "source": "distph2_r",
+            "converted_index": 25,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r_midph2_r_distph2_r"
+          },
+          {
+            "source_index": 26,
+            "source": "thirdmc_r",
+            "converted_index": 26,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r"
+          },
+          {
+            "source_index": 27,
+            "source": "3proxph_r",
+            "converted_index": 27,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r"
+          },
+          {
+            "source_index": 28,
+            "source": "midph3_r",
+            "converted_index": 28,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r_midph3_r"
+          },
+          {
+            "source_index": 29,
+            "source": "distph3_r",
+            "converted_index": 29,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r_midph3_r_distph3_r"
+          },
+          {
+            "source_index": 30,
+            "source": "fourthmc_r",
+            "converted_index": 30,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r"
+          },
+          {
+            "source_index": 31,
+            "source": "4proxph_r",
+            "converted_index": 31,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r"
+          },
+          {
+            "source_index": 32,
+            "source": "midph4_r",
+            "converted_index": 32,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r_midph4_r"
+          },
+          {
+            "source_index": 33,
+            "source": "distph4_r",
+            "converted_index": 33,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r_midph4_r_distph4_r"
+          },
+          {
+            "source_index": 34,
+            "source": "fifthmc_r",
+            "converted_index": 34,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r"
+          },
+          {
+            "source_index": 35,
+            "source": "5proxph_r",
+            "converted_index": 35,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r"
+          },
+          {
+            "source_index": 36,
+            "source": "midph5_r",
+            "converted_index": 36,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r_midph5_r"
+          },
+          {
+            "source_index": 37,
+            "source": "distph5_r",
+            "converted_index": 37,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r_midph5_r_distph5_r"
+          }
+        ],
+        "site": [
+          {
+            "source_index": 0,
+            "source": "THtip_r_target",
+            "converted_index": 0,
+            "converted": "MuJoCo Model/worldbody/THtip_r_target_582"
+          },
+          {
+            "source_index": 1,
+            "source": "IFtip_r_target",
+            "converted_index": 1,
+            "converted": "MuJoCo Model/worldbody/IFtip_r_target_583"
+          },
+          {
+            "source_index": 2,
+            "source": "MFtip_r_target",
+            "converted_index": 2,
+            "converted": "MuJoCo Model/worldbody/MFtip_r_target_584"
+          },
+          {
+            "source_index": 3,
+            "source": "RFtip_r_target",
+            "converted_index": 3,
+            "converted": "MuJoCo Model/worldbody/RFtip_r_target_585"
+          },
+          {
+            "source_index": 4,
+            "source": "LFtip_r_target",
+            "converted_index": 4,
+            "converted": "MuJoCo Model/worldbody/LFtip_r_target_586"
+          },
+          {
+            "source_index": 5,
+            "source": "arm_root_attach_r",
+            "converted_index": 5,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/arm_root_attach_r_0"
+          },
+          {
+            "source_index": 6,
+            "source": "DELT1_DELT1-P4_r",
+            "converted_index": 6,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/DELT1_DELT1-P4_r_2"
+          },
+          {
+            "source_index": 7,
+            "source": "PECM1_PECM1-P3_r",
+            "converted_index": 7,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/PECM1_PECM1-P3_r_3"
+          },
+          {
+            "source_index": 8,
+            "source": "PECM1_PECM1-P4_r",
+            "converted_index": 8,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/PECM1_PECM1-P4_r_4"
+          },
+          {
+            "source_index": 9,
+            "source": "Clavicle_marker_r",
+            "converted_index": 9,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/Clavicle_marker_r_5"
+          },
+          {
+            "source_index": 10,
+            "source": "Deltoid2_sidesite_r",
+            "converted_index": 10,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/Deltoid2_sidesite_r_7"
+          },
+          {
+            "source_index": 11,
+            "source": "Delt3_sidesite_r",
+            "converted_index": 11,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/Delt3_sidesite_r_8"
+          },
+          {
+            "source_index": 12,
+            "source": "INFSP_sidesite_r",
+            "converted_index": 12,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/INFSP_sidesite_r_9"
+          },
+          {
+            "source_index": 13,
+            "source": "TMIN_sidesite_r",
+            "converted_index": 13,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TMIN_sidesite_r_10"
+          },
+          {
+            "source_index": 14,
+            "source": "TRIlongglen_sidesite_r",
+            "converted_index": 14,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TRIlongglen_sidesite_r_11"
+          },
+          {
+            "source_index": 15,
+            "source": "s_glenohum_s_glenohum-P2_r",
+            "converted_index": 15,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/s_glenohum_s_glenohum-P2_r_12"
+          },
+          {
+            "source_index": 16,
+            "source": "m_glenohum_m_glenohum-P2_r",
+            "converted_index": 16,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/m_glenohum_m_glenohum-P2_r_13"
+          },
+          {
+            "source_index": 17,
+            "source": "i_glenohum_i_glenohum-P2_r",
+            "converted_index": 17,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/i_glenohum_i_glenohum-P2_r_14"
+          },
+          {
+            "source_index": 18,
+            "source": "coracohum_coracohum-P2_r",
+            "converted_index": 18,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/coracohum_coracohum-P2_r_15"
+          },
+          {
+            "source_index": 19,
+            "source": "DELT1_DELT1-P3_r",
+            "converted_index": 19,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/DELT1_DELT1-P3_r_16"
+          },
+          {
+            "source_index": 20,
+            "source": "DELT2_DELT2-P3_r",
+            "converted_index": 20,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/DELT2_DELT2-P3_r_17"
+          },
+          {
+            "source_index": 21,
+            "source": "DELT2_DELT2-P4_r",
+            "converted_index": 21,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/DELT2_DELT2-P4_r_18"
+          },
+          {
+            "source_index": 22,
+            "source": "Deltoid2_ellipsoid_DELT2_2_sidesite_r",
+            "converted_index": 22,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/Deltoid2_ellipsoid_DELT2_2_sidesite_r_19"
+          },
+          {
+            "source_index": 23,
+            "source": "DELT3_DELT3-P1_r",
+            "converted_index": 23,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/DELT3_DELT3-P1_r_20"
+          },
+          {
+            "source_index": 24,
+            "source": "DELT3_DELT3-P2_r",
+            "converted_index": 24,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/DELT3_DELT3-P2_r_21"
+          },
+          {
+            "source_index": 25,
+            "source": "Delt3_torus_DELT3_1_sidesite_r",
+            "converted_index": 25,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/Delt3_torus_DELT3_1_sidesite_r_22"
+          },
+          {
+            "source_index": 26,
+            "source": "SUPSP_SUPSP-P2_r",
+            "converted_index": 26,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/SUPSP_SUPSP-P2_r_23"
+          },
+          {
+            "source_index": 27,
+            "source": "SUPSP_SUPSP-P3_r",
+            "converted_index": 27,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/SUPSP_SUPSP-P3_r_24"
+          },
+          {
+            "source_index": 28,
+            "source": "INFSP_INFSP-P2_r",
+            "converted_index": 28,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/INFSP_INFSP-P2_r_25"
+          },
+          {
+            "source_index": 29,
+            "source": "INFSP_INFSP-P3_r",
+            "converted_index": 29,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/INFSP_INFSP-P3_r_26"
+          },
+          {
+            "source_index": 30,
+            "source": "SUBSC_SUBSC-P2_r",
+            "converted_index": 30,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/SUBSC_SUBSC-P2_r_27"
+          },
+          {
+            "source_index": 31,
+            "source": "SUBSC_SUBSC-P3_r",
+            "converted_index": 31,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/SUBSC_SUBSC-P3_r_28"
+          },
+          {
+            "source_index": 32,
+            "source": "TMIN_TMIN-P2_r",
+            "converted_index": 32,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TMIN_TMIN-P2_r_29"
+          },
+          {
+            "source_index": 33,
+            "source": "TMIN_TMIN-P3_r",
+            "converted_index": 33,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TMIN_TMIN-P3_r_30"
+          },
+          {
+            "source_index": 34,
+            "source": "TMAJ_TMAJ-P3_r",
+            "converted_index": 34,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TMAJ_TMAJ-P3_r_31"
+          },
+          {
+            "source_index": 35,
+            "source": "TMAJ_TMAJ-P4_r",
+            "converted_index": 35,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TMAJ_TMAJ-P4_r_32"
+          },
+          {
+            "source_index": 36,
+            "source": "LAT1_LAT1-P3_r",
+            "converted_index": 36,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/LAT1_LAT1-P3_r_33"
+          },
+          {
+            "source_index": 37,
+            "source": "LAT2_LAT2-P3_r",
+            "converted_index": 37,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/LAT2_LAT2-P3_r_34"
+          },
+          {
+            "source_index": 38,
+            "source": "LAT3_LAT3-P3_r",
+            "converted_index": 38,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/LAT3_LAT3-P3_r_35"
+          },
+          {
+            "source_index": 39,
+            "source": "CORB_CORB-P1_r",
+            "converted_index": 39,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/CORB_CORB-P1_r_36"
+          },
+          {
+            "source_index": 40,
+            "source": "CORB_CORB-P2_r",
+            "converted_index": 40,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/CORB_CORB-P2_r_37"
+          },
+          {
+            "source_index": 41,
+            "source": "TRIlong_TRIlong-P1_r",
+            "converted_index": 41,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/TRIlong_TRIlong-P1_r_38"
+          },
+          {
+            "source_index": 42,
+            "source": "BIClong_BIClong-P1_r",
+            "converted_index": 42,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/BIClong_BIClong-P1_r_39"
+          },
+          {
+            "source_index": 43,
+            "source": "BIClong_BIClong-P2_r",
+            "converted_index": 43,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/BIClong_BIClong-P2_r_40"
+          },
+          {
+            "source_index": 44,
+            "source": "BICshort_BICshort-P1_r",
+            "converted_index": 44,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/BICshort_BICshort-P1_r_41"
+          },
+          {
+            "source_index": 45,
+            "source": "BICshort_BICshort-P2_r",
+            "converted_index": 45,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/BICshort_BICshort-P2_r_42"
+          },
+          {
+            "source_index": 46,
+            "source": "Shoulder_marker_r",
+            "converted_index": 46,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/Shoulder_marker_r_43"
+          },
+          {
+            "source_index": 47,
+            "source": "Elbow_PT_ECRL_site_ECRL_side_r",
+            "converted_index": 47,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_PT_ECRL_site_ECRL_side_r_48"
+          },
+          {
+            "source_index": 48,
+            "source": "Elbow_PT_FCU_site_FCU_side_r",
+            "converted_index": 48,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_PT_FCU_site_FCU_side_r_49"
+          },
+          {
+            "source_index": 49,
+            "source": "ECRL-P1_r",
+            "converted_index": 49,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ECRL-P1_r_50"
+          },
+          {
+            "source_index": 50,
+            "source": "ECRB-P1_r",
+            "converted_index": 50,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ECRB-P1_r_51"
+          },
+          {
+            "source_index": 51,
+            "source": "ECU-P1_r",
+            "converted_index": 51,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ECU-P1_r_52"
+          },
+          {
+            "source_index": 52,
+            "source": "FCR-P1_r",
+            "converted_index": 52,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/FCR-P1_r_53"
+          },
+          {
+            "source_index": 53,
+            "source": "FCU-P1_r",
+            "converted_index": 53,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/FCU-P1_r_54"
+          },
+          {
+            "source_index": 54,
+            "source": "PL-P1_r",
+            "converted_index": 54,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PL-P1_r_55"
+          },
+          {
+            "source_index": 55,
+            "source": "PT-P1_r",
+            "converted_index": 55,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PT-P1_r_56"
+          },
+          {
+            "source_index": 56,
+            "source": "FDS5-P1_r",
+            "converted_index": 56,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/FDS5-P1_r_57"
+          },
+          {
+            "source_index": 57,
+            "source": "FDS4-P1_r",
+            "converted_index": 57,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/FDS4-P1_r_58"
+          },
+          {
+            "source_index": 58,
+            "source": "EDC5-P1_r",
+            "converted_index": 58,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/EDC5-P1_r_59"
+          },
+          {
+            "source_index": 59,
+            "source": "EDC4-P1_r",
+            "converted_index": 59,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/EDC4-P1_r_60"
+          },
+          {
+            "source_index": 60,
+            "source": "EDC3-P1_r",
+            "converted_index": 60,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/EDC3-P1_r_61"
+          },
+          {
+            "source_index": 61,
+            "source": "EDC2-P1_r",
+            "converted_index": 61,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/EDC2-P1_r_62"
+          },
+          {
+            "source_index": 62,
+            "source": "EDM-P1_r",
+            "converted_index": 62,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/EDM-P1_r_63"
+          },
+          {
+            "source_index": 63,
+            "source": "DELT1hh_sidesite_r",
+            "converted_index": 63,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT1hh_sidesite_r_64"
+          },
+          {
+            "source_index": 64,
+            "source": "delt3hum_sidesite_r",
+            "converted_index": 64,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/delt3hum_sidesite_r_65"
+          },
+          {
+            "source_index": 65,
+            "source": "infsp_new_sidesite_r",
+            "converted_index": 65,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/infsp_new_sidesite_r_66"
+          },
+          {
+            "source_index": 66,
+            "source": "TMINhum_sidesite_r",
+            "converted_index": 66,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMINhum_sidesite_r_67"
+          },
+          {
+            "source_index": 67,
+            "source": "TMAJ_LAThum_sidesite_r",
+            "converted_index": 67,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_LAThum_sidesite_r_68"
+          },
+          {
+            "source_index": 68,
+            "source": "PEC12hum_sidesite_r",
+            "converted_index": 68,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PEC12hum_sidesite_r_69"
+          },
+          {
+            "source_index": 69,
+            "source": "PEC1hh_sidesite_r",
+            "converted_index": 69,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PEC1hh_sidesite_r_70"
+          },
+          {
+            "source_index": 70,
+            "source": "PEC3hum_sidesite_r",
+            "converted_index": 70,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PEC3hum_sidesite_r_71"
+          },
+          {
+            "source_index": 71,
+            "source": "LAT_TMAJhh_sidesite_r",
+            "converted_index": 71,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT_TMAJhh_sidesite_r_72"
+          },
+          {
+            "source_index": 72,
+            "source": "Elbow_BIC_BRD_sidesite_r",
+            "converted_index": 72,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_BIC_BRD_sidesite_r_73"
+          },
+          {
+            "source_index": 73,
+            "source": "TRIlonghh_sidesite_r",
+            "converted_index": 73,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlonghh_sidesite_r_74"
+          },
+          {
+            "source_index": 74,
+            "source": "ANC_sidesite_r",
+            "converted_index": 74,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ANC_sidesite_r_75"
+          },
+          {
+            "source_index": 75,
+            "source": "BIClong_sidesite_r",
+            "converted_index": 75,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_sidesite_r_76"
+          },
+          {
+            "source_index": 76,
+            "source": "CORBhum_sidesite_r",
+            "converted_index": 76,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/CORBhum_sidesite_r_77"
+          },
+          {
+            "source_index": 77,
+            "source": "Elbow_PT_ECRL_sidesite_r",
+            "converted_index": 77,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_PT_ECRL_sidesite_r_78"
+          },
+          {
+            "source_index": 78,
+            "source": "s_glenohum_s_glenohum-P1_r",
+            "converted_index": 78,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/s_glenohum_s_glenohum-P1_r_79"
+          },
+          {
+            "source_index": 79,
+            "source": "LIGhh_s_ellipsoid_s_glenohum_1_sidesite_r",
+            "converted_index": 79,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LIGhh_s_ellipsoid_s_glenohum_1_sidesite_r_80"
+          },
+          {
+            "source_index": 80,
+            "source": "m_glenohum_m_glenohum-P1_r",
+            "converted_index": 80,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/m_glenohum_m_glenohum-P1_r_81"
+          },
+          {
+            "source_index": 81,
+            "source": "LIGhh_mi_ellipsoid_m_glenohum_1_sidesite_r",
+            "converted_index": 81,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LIGhh_mi_ellipsoid_m_glenohum_1_sidesite_r_82"
+          },
+          {
+            "source_index": 82,
+            "source": "i_glenohum_i_glenohum-P1_r",
+            "converted_index": 82,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/i_glenohum_i_glenohum-P1_r_83"
+          },
+          {
+            "source_index": 83,
+            "source": "LIGhh_mi_ellipsoid_i_glenohum_1_sidesite_r",
+            "converted_index": 83,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LIGhh_mi_ellipsoid_i_glenohum_1_sidesite_r_84"
+          },
+          {
+            "source_index": 84,
+            "source": "coracohum_coracohum-P1_r",
+            "converted_index": 84,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/coracohum_coracohum-P1_r_85"
+          },
+          {
+            "source_index": 85,
+            "source": "LIGhh_s_ellipsoid_coracohum_1_sidesite_r",
+            "converted_index": 85,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LIGhh_s_ellipsoid_coracohum_1_sidesite_r_86"
+          },
+          {
+            "source_index": 86,
+            "source": "DELT1_DELT1-P1_r",
+            "converted_index": 86,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT1_DELT1-P1_r_87"
+          },
+          {
+            "source_index": 87,
+            "source": "DELT1_DELT1-P2_r",
+            "converted_index": 87,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT1_DELT1-P2_r_88"
+          },
+          {
+            "source_index": 88,
+            "source": "DELT1hh_ellipsoid_DELT1_2_sidesite_r",
+            "converted_index": 88,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT1hh_ellipsoid_DELT1_2_sidesite_r_89"
+          },
+          {
+            "source_index": 89,
+            "source": "DELT2_DELT2-P1_r",
+            "converted_index": 89,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT2_DELT2-P1_r_90"
+          },
+          {
+            "source_index": 90,
+            "source": "DELT2_DELT2-P2_r",
+            "converted_index": 90,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT2_DELT2-P2_r_91"
+          },
+          {
+            "source_index": 91,
+            "source": "delt2hum_cylinder_DELT2_1_sidesite_r",
+            "converted_index": 91,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/delt2hum_cylinder_DELT2_1_sidesite_r_92"
+          },
+          {
+            "source_index": 92,
+            "source": "DELT3_DELT3-P3_r",
+            "converted_index": 92,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/DELT3_DELT3-P3_r_93"
+          },
+          {
+            "source_index": 93,
+            "source": "delt3hum_ellipsoid_DELT3_2_sidesite_r",
+            "converted_index": 93,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/delt3hum_ellipsoid_DELT3_2_sidesite_r_94"
+          },
+          {
+            "source_index": 94,
+            "source": "SUPSP_SUPSP-P1_r",
+            "converted_index": 94,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/SUPSP_SUPSP-P1_r_95"
+          },
+          {
+            "source_index": 95,
+            "source": "SUPSP_ellipsoid_SUPSP_1_sidesite_r",
+            "converted_index": 95,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/SUPSP_ellipsoid_SUPSP_1_sidesite_r_96"
+          },
+          {
+            "source_index": 96,
+            "source": "INFSP_INFSP-P1_r",
+            "converted_index": 96,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/INFSP_INFSP-P1_r_97"
+          },
+          {
+            "source_index": 97,
+            "source": "infsp_new_cylinder_INFSP_1_sidesite_r",
+            "converted_index": 97,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/infsp_new_cylinder_INFSP_1_sidesite_r_98"
+          },
+          {
+            "source_index": 98,
+            "source": "SUBSC_SUBSC-P1_r",
+            "converted_index": 98,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/SUBSC_SUBSC-P1_r_99"
+          },
+          {
+            "source_index": 99,
+            "source": "SUBSCAP_ellipsoid_SUBSC_1_sidesite_r",
+            "converted_index": 99,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/SUBSCAP_ellipsoid_SUBSC_1_sidesite_r_100"
+          },
+          {
+            "source_index": 100,
+            "source": "TMIN_TMIN-P1_r",
+            "converted_index": 100,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMIN_TMIN-P1_r_101"
+          },
+          {
+            "source_index": 101,
+            "source": "INFSP_and_TMIN_hum_head_ellipsoid_TMIN_1_sidesite_r",
+            "converted_index": 101,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/INFSP_and_TMIN_hum_head_ellipsoid_TMIN_1_sidesite_r_102"
+          },
+          {
+            "source_index": 102,
+            "source": "TMAJ_TMAJ-P1_r",
+            "converted_index": 102,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_TMAJ-P1_r_103"
+          },
+          {
+            "source_index": 103,
+            "source": "TMAJ_TMAJ-P2_r",
+            "converted_index": 103,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_TMAJ-P2_r_104"
+          },
+          {
+            "source_index": 104,
+            "source": "LAT_TMAJ2hh_sphere_TMAJ_2_sidesite_r",
+            "converted_index": 104,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT_TMAJ2hh_sphere_TMAJ_2_sidesite_r_105"
+          },
+          {
+            "source_index": 105,
+            "source": "PECM1_PECM1-P1_r",
+            "converted_index": 105,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PECM1_PECM1-P1_r_106"
+          },
+          {
+            "source_index": 106,
+            "source": "PECM1_PECM1-P2_r",
+            "converted_index": 106,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PECM1_PECM1-P2_r_107"
+          },
+          {
+            "source_index": 107,
+            "source": "PEC1hh_ellipsoid_PECM1_2_sidesite_r",
+            "converted_index": 107,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PEC1hh_ellipsoid_PECM1_2_sidesite_r_108"
+          },
+          {
+            "source_index": 108,
+            "source": "PECM2_PECM2-P1_r",
+            "converted_index": 108,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PECM2_PECM2-P1_r_109"
+          },
+          {
+            "source_index": 109,
+            "source": "PECM2_PECM2-P2_r",
+            "converted_index": 109,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PECM2_PECM2-P2_r_110"
+          },
+          {
+            "source_index": 110,
+            "source": "PEC12hum_cylinder_PECM2_1_sidesite_r",
+            "converted_index": 110,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PEC12hum_cylinder_PECM2_1_sidesite_r_111"
+          },
+          {
+            "source_index": 111,
+            "source": "PECM3_PECM3-P1_r",
+            "converted_index": 111,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PECM3_PECM3-P1_r_112"
+          },
+          {
+            "source_index": 112,
+            "source": "PECM3_PECM3-P2_r",
+            "converted_index": 112,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PECM3_PECM3-P2_r_113"
+          },
+          {
+            "source_index": 113,
+            "source": "PEC23hh_sphere_PECM3_2_sidesite_r",
+            "converted_index": 113,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/PEC23hh_sphere_PECM3_2_sidesite_r_114"
+          },
+          {
+            "source_index": 114,
+            "source": "LAT1_LAT1-P1_r",
+            "converted_index": 114,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT1_LAT1-P1_r_115"
+          },
+          {
+            "source_index": 115,
+            "source": "LAT1_LAT1-P2_r",
+            "converted_index": 115,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT1_LAT1-P2_r_116"
+          },
+          {
+            "source_index": 116,
+            "source": "LAT_TMAJ2hh_sphere_LAT1_2_sidesite_r",
+            "converted_index": 116,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT_TMAJ2hh_sphere_LAT1_2_sidesite_r_117"
+          },
+          {
+            "source_index": 117,
+            "source": "TMAJ_LAThum_cylinder_LAT1_1_sidesite_r",
+            "converted_index": 117,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_LAThum_cylinder_LAT1_1_sidesite_r_118"
+          },
+          {
+            "source_index": 118,
+            "source": "LAT2_LAT2-P1_r",
+            "converted_index": 118,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT2_LAT2-P1_r_119"
+          },
+          {
+            "source_index": 119,
+            "source": "LAT2_LAT2-P2_r",
+            "converted_index": 119,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT2_LAT2-P2_r_120"
+          },
+          {
+            "source_index": 120,
+            "source": "LAT_TMAJ2hh_sphere_LAT2_2_sidesite_r",
+            "converted_index": 120,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT_TMAJ2hh_sphere_LAT2_2_sidesite_r_121"
+          },
+          {
+            "source_index": 121,
+            "source": "LAT3_LAT3-P1_r",
+            "converted_index": 121,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT3_LAT3-P1_r_122"
+          },
+          {
+            "source_index": 122,
+            "source": "LAT3_LAT3-P2_r",
+            "converted_index": 122,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT3_LAT3-P2_r_123"
+          },
+          {
+            "source_index": 123,
+            "source": "LAT_TMAJ2hh_sphere_LAT3_2_sidesite_r",
+            "converted_index": 123,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/LAT_TMAJ2hh_sphere_LAT3_2_sidesite_r_124"
+          },
+          {
+            "source_index": 124,
+            "source": "TMAJ_LAThum_cylinder_LAT3_1_sidesite_r",
+            "converted_index": 124,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_LAThum_cylinder_LAT3_1_sidesite_r_125"
+          },
+          {
+            "source_index": 125,
+            "source": "CORB_CORB-P3_r",
+            "converted_index": 125,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/CORB_CORB-P3_r_126"
+          },
+          {
+            "source_index": 126,
+            "source": "CORBhum_cylinder_CORB_2_sidesite_r",
+            "converted_index": 126,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/CORBhum_cylinder_CORB_2_sidesite_r_127"
+          },
+          {
+            "source_index": 127,
+            "source": "TMAJ_LAT_PEC_CORBhh_sphere_CORB_1_sidesite_r",
+            "converted_index": 127,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_LAT_PEC_CORBhh_sphere_CORB_1_sidesite_r_128"
+          },
+          {
+            "source_index": 128,
+            "source": "TRIlong_TRIlong-P2_r",
+            "converted_index": 128,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlong_TRIlong-P2_r_129"
+          },
+          {
+            "source_index": 129,
+            "source": "TRIlong_TRIlong-P3_r",
+            "converted_index": 129,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlong_TRIlong-P3_r_130"
+          },
+          {
+            "source_index": 130,
+            "source": "TRIlong_TRIlong-P4_r",
+            "converted_index": 130,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlong_TRIlong-P4_r_131"
+          },
+          {
+            "source_index": 131,
+            "source": "TRI_cylinder_TRIlong_4_sidesite_r",
+            "converted_index": 131,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRI_cylinder_TRIlong_4_sidesite_r_132"
+          },
+          {
+            "source_index": 132,
+            "source": "TRIlonghh_ellipsoid_TRIlong_1_sidesite_r",
+            "converted_index": 132,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlonghh_ellipsoid_TRIlong_1_sidesite_r_133"
+          },
+          {
+            "source_index": 133,
+            "source": "TRIlong_TRIlong-P1b_r",
+            "converted_index": 133,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlong_TRIlong-P1b_r_134"
+          },
+          {
+            "source_index": 134,
+            "source": "TRIlat_TRIlat-P1_r",
+            "converted_index": 134,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlat_TRIlat-P1_r_135"
+          },
+          {
+            "source_index": 135,
+            "source": "TRIlat_TRIlat-P2_r",
+            "converted_index": 135,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlat_TRIlat-P2_r_136"
+          },
+          {
+            "source_index": 136,
+            "source": "TRIlat_TRIlat-P3_r",
+            "converted_index": 136,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlat_TRIlat-P3_r_137"
+          },
+          {
+            "source_index": 137,
+            "source": "TRIlat_TRIlat-P4_r",
+            "converted_index": 137,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRIlat_TRIlat-P4_r_138"
+          },
+          {
+            "source_index": 138,
+            "source": "TRI_cylinder_TRIlat_4_sidesite_r",
+            "converted_index": 138,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRI_cylinder_TRIlat_4_sidesite_r_139"
+          },
+          {
+            "source_index": 139,
+            "source": "TRImed_TRImed-P1_r",
+            "converted_index": 139,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRImed_TRImed-P1_r_140"
+          },
+          {
+            "source_index": 140,
+            "source": "TRImed_TRImed-P2_r",
+            "converted_index": 140,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRImed_TRImed-P2_r_141"
+          },
+          {
+            "source_index": 141,
+            "source": "TRImed_TRImed-P3_r",
+            "converted_index": 141,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRImed_TRImed-P3_r_142"
+          },
+          {
+            "source_index": 142,
+            "source": "TRImed_TRImed-P4_r",
+            "converted_index": 142,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRImed_TRImed-P4_r_143"
+          },
+          {
+            "source_index": 143,
+            "source": "TRI_cylinder_TRImed_4_sidesite_r",
+            "converted_index": 143,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRI_cylinder_TRImed_4_sidesite_r_144"
+          },
+          {
+            "source_index": 144,
+            "source": "ANC_ANC-P1_r",
+            "converted_index": 144,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ANC_ANC-P1_r_145"
+          },
+          {
+            "source_index": 145,
+            "source": "ANC_ellipsoid_ANC_1_sidesite_r",
+            "converted_index": 145,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ANC_ellipsoid_ANC_1_sidesite_r_146"
+          },
+          {
+            "source_index": 146,
+            "source": "BIClong_BIClong-P3_r",
+            "converted_index": 146,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_BIClong-P3_r_147"
+          },
+          {
+            "source_index": 147,
+            "source": "BIClong_BIClong-P4_r",
+            "converted_index": 147,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_BIClong-P4_r_148"
+          },
+          {
+            "source_index": 148,
+            "source": "BIClong_BIClong-P5_r",
+            "converted_index": 148,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_BIClong-P5_r_149"
+          },
+          {
+            "source_index": 149,
+            "source": "BIClong_BIClong-P6_r",
+            "converted_index": 149,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_BIClong-P6_r_150"
+          },
+          {
+            "source_index": 150,
+            "source": "BIClong_BIClong-P7_r",
+            "converted_index": 150,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_BIClong-P7_r_151"
+          },
+          {
+            "source_index": 151,
+            "source": "BIClong_BIClong-P8_r",
+            "converted_index": 151,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_BIClong-P8_r_152"
+          },
+          {
+            "source_index": 152,
+            "source": "Elbow_BIC_BRD_ellipsoid_BIClong_7_sidesite_r",
+            "converted_index": 152,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_BIC_BRD_ellipsoid_BIClong_7_sidesite_r_153"
+          },
+          {
+            "source_index": 153,
+            "source": "BIClong_ellipsoid_BIClong_2_sidesite_r",
+            "converted_index": 153,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BIClong_ellipsoid_BIClong_2_sidesite_r_154"
+          },
+          {
+            "source_index": 154,
+            "source": "BICshort_BICshort-P3_r",
+            "converted_index": 154,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BICshort_BICshort-P3_r_155"
+          },
+          {
+            "source_index": 155,
+            "source": "BICshort_BICshort-P4_r",
+            "converted_index": 155,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BICshort_BICshort-P4_r_156"
+          },
+          {
+            "source_index": 156,
+            "source": "BICshort_BICshort-P5_r",
+            "converted_index": 156,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BICshort_BICshort-P5_r_157"
+          },
+          {
+            "source_index": 157,
+            "source": "Elbow_BIC_BRD_ellipsoid_BICshort_5_sidesite_r",
+            "converted_index": 157,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_BIC_BRD_ellipsoid_BICshort_5_sidesite_r_158"
+          },
+          {
+            "source_index": 158,
+            "source": "BRA_BRA-P1_r",
+            "converted_index": 158,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BRA_BRA-P1_r_159"
+          },
+          {
+            "source_index": 159,
+            "source": "BRD_BRD-P1_r",
+            "converted_index": 159,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/BRD_BRD-P1_r_160"
+          },
+          {
+            "source_index": 160,
+            "source": "TRI_site_BRA_side_r",
+            "converted_index": 160,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TRI_site_BRA_side_r_161"
+          },
+          {
+            "source_index": 161,
+            "source": "Bicep_marker_r",
+            "converted_index": 161,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Bicep_marker_r_162"
+          },
+          {
+            "source_index": 162,
+            "source": "Elbow_Lateral_marker_r",
+            "converted_index": 162,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_Lateral_marker_r_163"
+          },
+          {
+            "source_index": 163,
+            "source": "Elbow_Medial_marker_r",
+            "converted_index": 163,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/Elbow_Medial_marker_r_164"
+          },
+          {
+            "source_index": 164,
+            "source": "TMAJ_LAThum_cylinder_TMAJ_1_sidesite_r",
+            "converted_index": 164,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_LAThum_cylinder_TMAJ_1_sidesite_r_165"
+          },
+          {
+            "source_index": 165,
+            "source": "TMAJ_LAThum_cylinder_LAT2_1_sidesite_r",
+            "converted_index": 165,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/TMAJ_LAThum_cylinder_LAT2_1_sidesite_r_166"
+          },
+          {
+            "source_index": 166,
+            "source": "ECU-P2_r",
+            "converted_index": 166,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/ECU-P2_r_170"
+          },
+          {
+            "source_index": 167,
+            "source": "ECU-P3_r",
+            "converted_index": 167,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/ECU-P3_r_171"
+          },
+          {
+            "source_index": 168,
+            "source": "ECU-P4_r",
+            "converted_index": 168,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/ECU-P4_r_172"
+          },
+          {
+            "source_index": 169,
+            "source": "PT-P2_r",
+            "converted_index": 169,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/PT-P2_r_173"
+          },
+          {
+            "source_index": 170,
+            "source": "PT-P3_r",
+            "converted_index": 170,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/PT-P3_r_174"
+          },
+          {
+            "source_index": 171,
+            "source": "PQ-P2_r",
+            "converted_index": 171,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/PQ-P2_r_175"
+          },
+          {
+            "source_index": 172,
+            "source": "FDS3-P1_r",
+            "converted_index": 172,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/FDS3-P1_r_176"
+          },
+          {
+            "source_index": 173,
+            "source": "FDS2-P1_r",
+            "converted_index": 173,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/FDS2-P1_r_177"
+          },
+          {
+            "source_index": 174,
+            "source": "FDP5-P1_r",
+            "converted_index": 174,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/FDP5-P1_r_178"
+          },
+          {
+            "source_index": 175,
+            "source": "FDP4-P1_r",
+            "converted_index": 175,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/FDP4-P1_r_179"
+          },
+          {
+            "source_index": 176,
+            "source": "FDP3-P1_r",
+            "converted_index": 176,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/FDP3-P1_r_180"
+          },
+          {
+            "source_index": 177,
+            "source": "FDP2-P1_r",
+            "converted_index": 177,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/FDP2-P1_r_181"
+          },
+          {
+            "source_index": 178,
+            "source": "EDM-P2_r",
+            "converted_index": 178,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/EDM-P2_r_182"
+          },
+          {
+            "source_index": 179,
+            "source": "EDM-P3_r",
+            "converted_index": 179,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/EDM-P3_r_183"
+          },
+          {
+            "source_index": 180,
+            "source": "EIP-P1_r",
+            "converted_index": 180,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/EIP-P1_r_184"
+          },
+          {
+            "source_index": 181,
+            "source": "EIP-P2_r",
+            "converted_index": 181,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/EIP-P2_r_185"
+          },
+          {
+            "source_index": 182,
+            "source": "EPL-P1_r",
+            "converted_index": 182,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/EPL-P1_r_186"
+          },
+          {
+            "source_index": 183,
+            "source": "PQ2_site_PQ_side_r",
+            "converted_index": 183,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/PQ2_site_PQ_side_r_187"
+          },
+          {
+            "source_index": 184,
+            "source": "TRIlong_TRIlong-P5_r",
+            "converted_index": 184,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/TRIlong_TRIlong-P5_r_188"
+          },
+          {
+            "source_index": 185,
+            "source": "TRIlat_TRIlat-P5_r",
+            "converted_index": 185,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/TRIlat_TRIlat-P5_r_189"
+          },
+          {
+            "source_index": 186,
+            "source": "TRImed_TRImed-P5_r",
+            "converted_index": 186,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/TRImed_TRImed-P5_r_190"
+          },
+          {
+            "source_index": 187,
+            "source": "ANC_ANC-P2_r",
+            "converted_index": 187,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/ANC_ANC-P2_r_191"
+          },
+          {
+            "source_index": 188,
+            "source": "SUP_SUP-P3_r",
+            "converted_index": 188,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/SUP_SUP-P3_r_192"
+          },
+          {
+            "source_index": 189,
+            "source": "BRA_BRA-P4_r",
+            "converted_index": 189,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/BRA_BRA-P4_r_193"
+          },
+          {
+            "source_index": 190,
+            "source": "Ulna_marker_r",
+            "converted_index": 190,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/Ulna_marker_r_194"
+          },
+          {
+            "source_index": 191,
+            "source": "SUP_cylinder_SUP_2_sidesite_r",
+            "converted_index": 191,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/SUP_cylinder_SUP_2_sidesite_r_195"
+          },
+          {
+            "source_index": 192,
+            "source": "ECRL-P2_r",
+            "converted_index": 192,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECRL-P2_r_201"
+          },
+          {
+            "source_index": 193,
+            "source": "ECRL-P3_r",
+            "converted_index": 193,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECRL-P3_r_202"
+          },
+          {
+            "source_index": 194,
+            "source": "ECRB-P2_r",
+            "converted_index": 194,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECRB-P2_r_203"
+          },
+          {
+            "source_index": 195,
+            "source": "ECRB-P3_r",
+            "converted_index": 195,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECRB-P3_r_204"
+          },
+          {
+            "source_index": 196,
+            "source": "ECU-P5_r",
+            "converted_index": 196,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECU-P5_r_205"
+          },
+          {
+            "source_index": 197,
+            "source": "FCR-P2_r",
+            "converted_index": 197,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FCR-P2_r_206"
+          },
+          {
+            "source_index": 198,
+            "source": "FCU-P3_r",
+            "converted_index": 198,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FCU-P3_r_207"
+          },
+          {
+            "source_index": 199,
+            "source": "FCU-P2_r",
+            "converted_index": 199,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FCU-P2_r_208"
+          },
+          {
+            "source_index": 200,
+            "source": "PL-P2_r",
+            "converted_index": 200,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/PL-P2_r_209"
+          },
+          {
+            "source_index": 201,
+            "source": "PT-P5_r",
+            "converted_index": 201,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/PT-P5_r_210"
+          },
+          {
+            "source_index": 202,
+            "source": "PT-P4_r",
+            "converted_index": 202,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/PT-P4_r_211"
+          },
+          {
+            "source_index": 203,
+            "source": "PQ-P1_r",
+            "converted_index": 203,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/PQ-P1_r_212"
+          },
+          {
+            "source_index": 204,
+            "source": "FDS5-P2_r",
+            "converted_index": 204,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDS5-P2_r_213"
+          },
+          {
+            "source_index": 205,
+            "source": "FDS4-P2_r",
+            "converted_index": 205,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDS4-P2_r_214"
+          },
+          {
+            "source_index": 206,
+            "source": "FDS3-P2_r",
+            "converted_index": 206,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDS3-P2_r_215"
+          },
+          {
+            "source_index": 207,
+            "source": "FDS2-P2_r",
+            "converted_index": 207,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDS2-P2_r_216"
+          },
+          {
+            "source_index": 208,
+            "source": "FDP5-P2_r",
+            "converted_index": 208,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDP5-P2_r_217"
+          },
+          {
+            "source_index": 209,
+            "source": "FDP4-P2_r",
+            "converted_index": 209,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDP4-P2_r_218"
+          },
+          {
+            "source_index": 210,
+            "source": "FDP3-P2_r",
+            "converted_index": 210,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDP3-P2_r_219"
+          },
+          {
+            "source_index": 211,
+            "source": "FDP2-P2_r",
+            "converted_index": 211,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FDP2-P2_r_220"
+          },
+          {
+            "source_index": 212,
+            "source": "EDC5-P3_r",
+            "converted_index": 212,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC5-P3_r_221"
+          },
+          {
+            "source_index": 213,
+            "source": "EDC5-P2_r",
+            "converted_index": 213,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC5-P2_r_222"
+          },
+          {
+            "source_index": 214,
+            "source": "EDC4-P3_r",
+            "converted_index": 214,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC4-P3_r_223"
+          },
+          {
+            "source_index": 215,
+            "source": "EDC4-P2_r",
+            "converted_index": 215,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC4-P2_r_224"
+          },
+          {
+            "source_index": 216,
+            "source": "EDC3-P3_r",
+            "converted_index": 216,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC3-P3_r_225"
+          },
+          {
+            "source_index": 217,
+            "source": "EDC3-P2_r",
+            "converted_index": 217,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC3-P2_r_226"
+          },
+          {
+            "source_index": 218,
+            "source": "EDC2-P3_r",
+            "converted_index": 218,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC2-P3_r_227"
+          },
+          {
+            "source_index": 219,
+            "source": "EDC2-P2_r",
+            "converted_index": 219,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDC2-P2_r_228"
+          },
+          {
+            "source_index": 220,
+            "source": "EDM-P4_r",
+            "converted_index": 220,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EDM-P4_r_229"
+          },
+          {
+            "source_index": 221,
+            "source": "EIP-P3_r",
+            "converted_index": 221,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EIP-P3_r_230"
+          },
+          {
+            "source_index": 222,
+            "source": "EPL-P2_r",
+            "converted_index": 222,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPL-P2_r_231"
+          },
+          {
+            "source_index": 223,
+            "source": "EPL-P3_r",
+            "converted_index": 223,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPL-P3_r_232"
+          },
+          {
+            "source_index": 224,
+            "source": "EPL-P4_r",
+            "converted_index": 224,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPL-P4_r_233"
+          },
+          {
+            "source_index": 225,
+            "source": "EPL-P5_r",
+            "converted_index": 225,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPL-P5_r_234"
+          },
+          {
+            "source_index": 226,
+            "source": "EPB-P1_r",
+            "converted_index": 226,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPB-P1_r_235"
+          },
+          {
+            "source_index": 227,
+            "source": "EPB-P2_r",
+            "converted_index": 227,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPB-P2_r_236"
+          },
+          {
+            "source_index": 228,
+            "source": "EPB-P3_r",
+            "converted_index": 228,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPB-P3_r_237"
+          },
+          {
+            "source_index": 229,
+            "source": "EPB-P4_r",
+            "converted_index": 229,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/EPB-P4_r_238"
+          },
+          {
+            "source_index": 230,
+            "source": "FPL-P1_r",
+            "converted_index": 230,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FPL-P1_r_239"
+          },
+          {
+            "source_index": 231,
+            "source": "FPL-P2_r",
+            "converted_index": 231,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FPL-P2_r_240"
+          },
+          {
+            "source_index": 232,
+            "source": "FPL-P3_r",
+            "converted_index": 232,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FPL-P3_r_241"
+          },
+          {
+            "source_index": 233,
+            "source": "FPL-P4_r",
+            "converted_index": 233,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/FPL-P4_r_242"
+          },
+          {
+            "source_index": 234,
+            "source": "APL-P1_r",
+            "converted_index": 234,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/APL-P1_r_243"
+          },
+          {
+            "source_index": 235,
+            "source": "APL-P2_r",
+            "converted_index": 235,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/APL-P2_r_244"
+          },
+          {
+            "source_index": 236,
+            "source": "APL-P3_r",
+            "converted_index": 236,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/APL-P3_r_245"
+          },
+          {
+            "source_index": 237,
+            "source": "APL-P4_r",
+            "converted_index": 237,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/APL-P4_r_246"
+          },
+          {
+            "source_index": 238,
+            "source": "APL-P5_r",
+            "converted_index": 238,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/APL-P5_r_247"
+          },
+          {
+            "source_index": 239,
+            "source": "ECU_torus_site_ECU_side_r",
+            "converted_index": 239,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECU_torus_site_ECU_side_r_248"
+          },
+          {
+            "source_index": 240,
+            "source": "SUP_sidesite_r",
+            "converted_index": 240,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/SUP_sidesite_r_249"
+          },
+          {
+            "source_index": 241,
+            "source": "ECU_sidesite_r",
+            "converted_index": 241,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/ECU_sidesite_r_250"
+          },
+          {
+            "source_index": 242,
+            "source": "SUP_SUP-P1_r",
+            "converted_index": 242,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/SUP_SUP-P1_r_251"
+          },
+          {
+            "source_index": 243,
+            "source": "SUP_SUP-P2_r",
+            "converted_index": 243,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/SUP_SUP-P2_r_252"
+          },
+          {
+            "source_index": 244,
+            "source": "BIClong_BIClong-P10_r",
+            "converted_index": 244,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/BIClong_BIClong-P10_r_253"
+          },
+          {
+            "source_index": 245,
+            "source": "BIClong_BIClong-P11_r",
+            "converted_index": 245,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/BIClong_BIClong-P11_r_254"
+          },
+          {
+            "source_index": 246,
+            "source": "BICshort_BICshort-P6_r",
+            "converted_index": 246,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/BICshort_BICshort-P6_r_255"
+          },
+          {
+            "source_index": 247,
+            "source": "BICshort_BICshort-P7_r",
+            "converted_index": 247,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/BICshort_BICshort-P7_r_256"
+          },
+          {
+            "source_index": 248,
+            "source": "BRD_BRD-P2_r",
+            "converted_index": 248,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/BRD_BRD-P2_r_257"
+          },
+          {
+            "source_index": 249,
+            "source": "BRD_BRD-P3_r",
+            "converted_index": 249,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/BRD_BRD-P3_r_258"
+          },
+          {
+            "source_index": 250,
+            "source": "Forearm_marker_r",
+            "converted_index": 250,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/Forearm_marker_r_259"
+          },
+          {
+            "source_index": 251,
+            "source": "Radius_marker_r",
+            "converted_index": 251,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/Radius_marker_r_260"
+          },
+          {
+            "source_index": 252,
+            "source": "ExtensorEllipse_ellipsoid_site_EIP_side_r",
+            "converted_index": 252,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/ExtensorEllipse_ellipsoid_site_EIP_side_r_274"
+          },
+          {
+            "source_index": 253,
+            "source": "PL_ellipsoid_site_PL_side_r",
+            "converted_index": 253,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/PL_ellipsoid_site_PL_side_r_275"
+          },
+          {
+            "source_index": 254,
+            "source": "FDS_ellipsoid_site_FDS5_side_r",
+            "converted_index": 254,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDS_ellipsoid_site_FDS5_side_r_276"
+          },
+          {
+            "source_index": 255,
+            "source": "FDS_ellipsoid_site_FDS4_side_r",
+            "converted_index": 255,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDS_ellipsoid_site_FDS4_side_r_277"
+          },
+          {
+            "source_index": 256,
+            "source": "FDS_ellipsoid_site_FDS3_side_r",
+            "converted_index": 256,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDS_ellipsoid_site_FDS3_side_r_278"
+          },
+          {
+            "source_index": 257,
+            "source": "FDS_ellipsoid_site_FDS2_side_r",
+            "converted_index": 257,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDS_ellipsoid_site_FDS2_side_r_279"
+          },
+          {
+            "source_index": 258,
+            "source": "FDP_ellipsoid_site_FDP5_side_r",
+            "converted_index": 258,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDP_ellipsoid_site_FDP5_side_r_280"
+          },
+          {
+            "source_index": 259,
+            "source": "FDP_ellipsoid_site_FDP4_side_r",
+            "converted_index": 259,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDP_ellipsoid_site_FDP4_side_r_281"
+          },
+          {
+            "source_index": 260,
+            "source": "FDP_ellipsoid_site_FDP3_side_r",
+            "converted_index": 260,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDP_ellipsoid_site_FDP3_side_r_282"
+          },
+          {
+            "source_index": 261,
+            "source": "FDP_ellipsoid_site_FDP2_side_r",
+            "converted_index": 261,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FDP_ellipsoid_site_FDP2_side_r_283"
+          },
+          {
+            "source_index": 262,
+            "source": "EDM_ellipsoid_site_EDM_side_r",
+            "converted_index": 262,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/EDM_ellipsoid_site_EDM_side_r_284"
+          },
+          {
+            "source_index": 263,
+            "source": "FPL_ellipsoid_site_FPL_side_r",
+            "converted_index": 263,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FPL_ellipsoid_site_FPL_side_r_285"
+          },
+          {
+            "source_index": 264,
+            "source": "ECRL_torus_site_ECRL_side_r",
+            "converted_index": 264,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/ECRL_torus_site_ECRL_side_r_286"
+          },
+          {
+            "source_index": 265,
+            "source": "ECRB_torus_site_ECRB_side_r",
+            "converted_index": 265,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/ECRB_torus_site_ECRB_side_r_287"
+          },
+          {
+            "source_index": 266,
+            "source": "FCR_torus_site_FCR_side_r",
+            "converted_index": 266,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/FCR_torus_site_FCR_side_r_288"
+          },
+          {
+            "source_index": 267,
+            "source": "EDCL_torus_site_EDC5_side_r",
+            "converted_index": 267,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/EDCL_torus_site_EDC5_side_r_289"
+          },
+          {
+            "source_index": 268,
+            "source": "EDCR_torus_site_EDC4_side_r",
+            "converted_index": 268,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/EDCR_torus_site_EDC4_side_r_290"
+          },
+          {
+            "source_index": 269,
+            "source": "EDCM_torus_site_EDC3_side_r",
+            "converted_index": 269,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/EDCM_torus_site_EDC3_side_r_291"
+          },
+          {
+            "source_index": 270,
+            "source": "EDCI_torus_site_EDC2_side_r",
+            "converted_index": 270,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/EDCI_torus_site_EDC2_side_r_292"
+          },
+          {
+            "source_index": 271,
+            "source": "FCU-P4_r",
+            "converted_index": 271,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/pisiform_r/FCU-P4_r_295"
+          },
+          {
+            "source_index": 272,
+            "source": "PL-P3_r",
+            "converted_index": 272,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/PL-P3_r_298"
+          },
+          {
+            "source_index": 273,
+            "source": "FDS5-P3_r",
+            "converted_index": 273,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDS5-P3_r_299"
+          },
+          {
+            "source_index": 274,
+            "source": "FDS4-P3_r",
+            "converted_index": 274,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDS4-P3_r_300"
+          },
+          {
+            "source_index": 275,
+            "source": "FDS3-P3_r",
+            "converted_index": 275,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDS3-P3_r_301"
+          },
+          {
+            "source_index": 276,
+            "source": "FDS2-P3_r",
+            "converted_index": 276,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDS2-P3_r_302"
+          },
+          {
+            "source_index": 277,
+            "source": "FDP5-P3_r",
+            "converted_index": 277,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDP5-P3_r_303"
+          },
+          {
+            "source_index": 278,
+            "source": "FDP4-P3_r",
+            "converted_index": 278,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDP4-P3_r_304"
+          },
+          {
+            "source_index": 279,
+            "source": "FDP3-P3_r",
+            "converted_index": 279,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDP3-P3_r_305"
+          },
+          {
+            "source_index": 280,
+            "source": "FDP2-P3_r",
+            "converted_index": 280,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FDP2-P3_r_306"
+          },
+          {
+            "source_index": 281,
+            "source": "EPL-P6_r",
+            "converted_index": 281,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/EPL-P6_r_307"
+          },
+          {
+            "source_index": 282,
+            "source": "EPB-P5_r",
+            "converted_index": 282,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/EPB-P5_r_308"
+          },
+          {
+            "source_index": 283,
+            "source": "FPL-P5_r",
+            "converted_index": 283,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/FPL-P5_r_309"
+          },
+          {
+            "source_index": 284,
+            "source": "EPL-P7_r",
+            "converted_index": 284,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/EPL-P7_r_311"
+          },
+          {
+            "source_index": 285,
+            "source": "OP-P1_r",
+            "converted_index": 285,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/OP-P1_r_312"
+          },
+          {
+            "source_index": 286,
+            "source": "Trpzm_site_FPL_side_r",
+            "converted_index": 286,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/Trpzm_site_FPL_side_r_313"
+          },
+          {
+            "source_index": 287,
+            "source": "Trpzm_site_OP_side_r",
+            "converted_index": 287,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/Trpzm_site_OP_side_r_314"
+          },
+          {
+            "source_index": 288,
+            "source": "S_grasp_r",
+            "converted_index": 288,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/S_grasp_r_315"
+          },
+          {
+            "source_index": 289,
+            "source": "EPL-P8_r",
+            "converted_index": 289,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/EPL-P8_r_319"
+          },
+          {
+            "source_index": 290,
+            "source": "EPL-P9_r",
+            "converted_index": 290,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/EPL-P9_r_320"
+          },
+          {
+            "source_index": 291,
+            "source": "EPB-P6_r",
+            "converted_index": 291,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/EPB-P6_r_321"
+          },
+          {
+            "source_index": 292,
+            "source": "EPB-P7_r",
+            "converted_index": 292,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/EPB-P7_r_322"
+          },
+          {
+            "source_index": 293,
+            "source": "FPL-P7_r",
+            "converted_index": 293,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/FPL-P7_r_323"
+          },
+          {
+            "source_index": 294,
+            "source": "FPL-P8_r",
+            "converted_index": 294,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/FPL-P8_r_324"
+          },
+          {
+            "source_index": 295,
+            "source": "APL-P6_r",
+            "converted_index": 295,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/APL-P6_r_325"
+          },
+          {
+            "source_index": 296,
+            "source": "APL-P7_r",
+            "converted_index": 296,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/APL-P7_r_326"
+          },
+          {
+            "source_index": 297,
+            "source": "APL-P8_r",
+            "converted_index": 297,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/APL-P8_r_327"
+          },
+          {
+            "source_index": 298,
+            "source": "OP-P2_r",
+            "converted_index": 298,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/OP-P2_r_328"
+          },
+          {
+            "source_index": 299,
+            "source": "MPthumb_site_EPB_side_r",
+            "converted_index": 299,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/MPthumb_site_EPB_side_r_329"
+          },
+          {
+            "source_index": 300,
+            "source": "MPthumb_site_FPL_side_r",
+            "converted_index": 300,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/MPthumb_site_FPL_side_r_330"
+          },
+          {
+            "source_index": 301,
+            "source": "EPL-P10_r",
+            "converted_index": 301,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/EPL-P10_r_334"
+          },
+          {
+            "source_index": 302,
+            "source": "EPL-P11_r",
+            "converted_index": 302,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/EPL-P11_r_335"
+          },
+          {
+            "source_index": 303,
+            "source": "EPB-P8_r",
+            "converted_index": 303,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/EPB-P8_r_336"
+          },
+          {
+            "source_index": 304,
+            "source": "FPL-P9_r",
+            "converted_index": 304,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/FPL-P9_r_337"
+          },
+          {
+            "source_index": 305,
+            "source": "FPL-P10_r",
+            "converted_index": 305,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/FPL-P10_r_338"
+          },
+          {
+            "source_index": 306,
+            "source": "IPthumb_site_EPL_side_r",
+            "converted_index": 306,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/IPthumb_site_EPL_side_r_339"
+          },
+          {
+            "source_index": 307,
+            "source": "IPthumb_site_FPL_side_r",
+            "converted_index": 307,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/IPthumb_site_FPL_side_r_340"
+          },
+          {
+            "source_index": 308,
+            "source": "EPL-P12_r",
+            "converted_index": 308,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/distal_thumb_r/EPL-P12_r_344"
+          },
+          {
+            "source_index": 309,
+            "source": "FPL-P11_r",
+            "converted_index": 309,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/distal_thumb_r/FPL-P11_r_345"
+          },
+          {
+            "source_index": 310,
+            "source": "THtip_r",
+            "converted_index": 310,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/trapezium_r/firstmc_r/proximal_thumb_r/distal_thumb_r/THtip_r_346"
+          },
+          {
+            "source_index": 311,
+            "source": "APL_torus_site_APL_side_r",
+            "converted_index": 311,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/hamate_r/APL_torus_site_APL_side_r_349"
+          },
+          {
+            "source_index": 312,
+            "source": "ECRL-P4_r",
+            "converted_index": 312,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/ECRL-P4_r_353"
+          },
+          {
+            "source_index": 313,
+            "source": "FCR-P3_r",
+            "converted_index": 313,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/FCR-P3_r_354"
+          },
+          {
+            "source_index": 314,
+            "source": "FDS2-P4_r",
+            "converted_index": 314,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/FDS2-P4_r_355"
+          },
+          {
+            "source_index": 315,
+            "source": "FDS2-P5_r",
+            "converted_index": 315,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/FDS2-P5_r_356"
+          },
+          {
+            "source_index": 316,
+            "source": "FDP2-P4_r",
+            "converted_index": 316,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/FDP2-P4_r_357"
+          },
+          {
+            "source_index": 317,
+            "source": "FDP2-P5_r",
+            "converted_index": 317,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/FDP2-P5_r_358"
+          },
+          {
+            "source_index": 318,
+            "source": "EDC2-P4_r",
+            "converted_index": 318,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/EDC2-P4_r_359"
+          },
+          {
+            "source_index": 319,
+            "source": "EIP-P4_r",
+            "converted_index": 319,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/EIP-P4_r_360"
+          },
+          {
+            "source_index": 320,
+            "source": "EIP-P5_r",
+            "converted_index": 320,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/EIP-P5_r_361"
+          },
+          {
+            "source_index": 321,
+            "source": "RI2-P1_r",
+            "converted_index": 321,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/RI2-P1_r_362"
+          },
+          {
+            "source_index": 322,
+            "source": "RI2-P2_r",
+            "converted_index": 322,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/RI2-P2_r_363"
+          },
+          {
+            "source_index": 323,
+            "source": "LU_RB2-P1_r",
+            "converted_index": 323,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/LU_RB2-P1_r_364"
+          },
+          {
+            "source_index": 324,
+            "source": "LU_RB2-P2_r",
+            "converted_index": 324,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/LU_RB2-P2_r_365"
+          },
+          {
+            "source_index": 325,
+            "source": "UI_UB2-P1_r",
+            "converted_index": 325,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/UI_UB2-P1_r_366"
+          },
+          {
+            "source_index": 326,
+            "source": "UI_UB2-P2_r",
+            "converted_index": 326,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/UI_UB2-P2_r_367"
+          },
+          {
+            "source_index": 327,
+            "source": "2ndmcp_ellipsoid_site_FDS2_side_r",
+            "converted_index": 327,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2ndmcp_ellipsoid_site_FDS2_side_r_368"
+          },
+          {
+            "source_index": 328,
+            "source": "2ndmcp_ellipsoid_site_FDP2_side_r",
+            "converted_index": 328,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2ndmcp_ellipsoid_site_FDP2_side_r_369"
+          },
+          {
+            "source_index": 329,
+            "source": "2ndmcp_ellipsoid_site_EDC2_side_r",
+            "converted_index": 329,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2ndmcp_ellipsoid_site_EDC2_side_r_370"
+          },
+          {
+            "source_index": 330,
+            "source": "2ndmcp_ellipsoid_site_EIP_side_r",
+            "converted_index": 330,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2ndmcp_ellipsoid_site_EIP_side_r_371"
+          },
+          {
+            "source_index": 331,
+            "source": "2ndmcp_ellipsoid_site_RI2_side_r",
+            "converted_index": 331,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2ndmcp_ellipsoid_site_RI2_side_r_372"
+          },
+          {
+            "source_index": 332,
+            "source": "FDS2-P6_r",
+            "converted_index": 332,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/FDS2-P6_r_376"
+          },
+          {
+            "source_index": 333,
+            "source": "FDS2-P7_r",
+            "converted_index": 333,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/FDS2-P7_r_377"
+          },
+          {
+            "source_index": 334,
+            "source": "FDP2-P6_r",
+            "converted_index": 334,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/FDP2-P6_r_378"
+          },
+          {
+            "source_index": 335,
+            "source": "FDP2-P7_r",
+            "converted_index": 335,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/FDP2-P7_r_379"
+          },
+          {
+            "source_index": 336,
+            "source": "EDC2-P5_r",
+            "converted_index": 336,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/EDC2-P5_r_380"
+          },
+          {
+            "source_index": 337,
+            "source": "EDC2-P6_r",
+            "converted_index": 337,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/EDC2-P6_r_381"
+          },
+          {
+            "source_index": 338,
+            "source": "EIP-P6_r",
+            "converted_index": 338,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/EIP-P6_r_382"
+          },
+          {
+            "source_index": 339,
+            "source": "EIP-P7_r",
+            "converted_index": 339,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/EIP-P7_r_383"
+          },
+          {
+            "source_index": 340,
+            "source": "RI2-P3_r",
+            "converted_index": 340,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/RI2-P3_r_384"
+          },
+          {
+            "source_index": 341,
+            "source": "LU_RB2-P3_r",
+            "converted_index": 341,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/LU_RB2-P3_r_385"
+          },
+          {
+            "source_index": 342,
+            "source": "LU_RB2-P4_r",
+            "converted_index": 342,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/LU_RB2-P4_r_386"
+          },
+          {
+            "source_index": 343,
+            "source": "UI_UB2-P3_r",
+            "converted_index": 343,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/UI_UB2-P3_r_387"
+          },
+          {
+            "source_index": 344,
+            "source": "UI_UB2-P4_r",
+            "converted_index": 344,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/UI_UB2-P4_r_388"
+          },
+          {
+            "source_index": 345,
+            "source": "Secondpm_site_EDC2_side_r",
+            "converted_index": 345,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/Secondpm_site_EDC2_side_r_389"
+          },
+          {
+            "source_index": 346,
+            "source": "Secondpm_site_EIP_side_r",
+            "converted_index": 346,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/Secondpm_site_EIP_side_r_390"
+          },
+          {
+            "source_index": 347,
+            "source": "Secondpm_site_LU_RB2_side_r",
+            "converted_index": 347,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/Secondpm_site_LU_RB2_side_r_391"
+          },
+          {
+            "source_index": 348,
+            "source": "Secondpm_site_UI_UB2_side_r",
+            "converted_index": 348,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/Secondpm_site_UI_UB2_side_r_392"
+          },
+          {
+            "source_index": 349,
+            "source": "EIP-P8_r",
+            "converted_index": 349,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/EIP-P8_r_396"
+          },
+          {
+            "source_index": 350,
+            "source": "EIP-P9_r",
+            "converted_index": 350,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/EIP-P9_r_397"
+          },
+          {
+            "source_index": 351,
+            "source": "FDS2-P8_r",
+            "converted_index": 351,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/FDS2-P8_r_398"
+          },
+          {
+            "source_index": 352,
+            "source": "FDP2-P8_r",
+            "converted_index": 352,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/FDP2-P8_r_399"
+          },
+          {
+            "source_index": 353,
+            "source": "FDP2-P9_r",
+            "converted_index": 353,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/FDP2-P9_r_400"
+          },
+          {
+            "source_index": 354,
+            "source": "EDC2-P7_r",
+            "converted_index": 354,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/EDC2-P7_r_401"
+          },
+          {
+            "source_index": 355,
+            "source": "EDC2-P8_r",
+            "converted_index": 355,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/EDC2-P8_r_402"
+          },
+          {
+            "source_index": 356,
+            "source": "LU_RB2-P5_r",
+            "converted_index": 356,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/LU_RB2-P5_r_403"
+          },
+          {
+            "source_index": 357,
+            "source": "LU_RB2-P6_r",
+            "converted_index": 357,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/LU_RB2-P6_r_404"
+          },
+          {
+            "source_index": 358,
+            "source": "UI_UB2-P5_r",
+            "converted_index": 358,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/UI_UB2-P5_r_405"
+          },
+          {
+            "source_index": 359,
+            "source": "UI_UB2-P6_r",
+            "converted_index": 359,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/UI_UB2-P6_r_406"
+          },
+          {
+            "source_index": 360,
+            "source": "Secondmd_site_EDC2_side_r",
+            "converted_index": 360,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/Secondmd_site_EDC2_side_r_407"
+          },
+          {
+            "source_index": 361,
+            "source": "Secondmd_site_EIP_side_r",
+            "converted_index": 361,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/Secondmd_site_EIP_side_r_408"
+          },
+          {
+            "source_index": 362,
+            "source": "FDP2-P10_r",
+            "converted_index": 362,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/distph2_r/FDP2-P10_r_412"
+          },
+          {
+            "source_index": 363,
+            "source": "EDC2-P9_r",
+            "converted_index": 363,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/distph2_r/EDC2-P9_r_413"
+          },
+          {
+            "source_index": 364,
+            "source": "EIP-P10_r",
+            "converted_index": 364,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/distph2_r/EIP-P10_r_414"
+          },
+          {
+            "source_index": 365,
+            "source": "EIP-P11_r",
+            "converted_index": 365,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/distph2_r/EIP-P11_r_415"
+          },
+          {
+            "source_index": 366,
+            "source": "IFtip_r",
+            "converted_index": 366,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/secondmc_r/2proxph_r/midph2_r/distph2_r/IFtip_r_416"
+          },
+          {
+            "source_index": 367,
+            "source": "ECRB-P4_r",
+            "converted_index": 367,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/ECRB-P4_r_420"
+          },
+          {
+            "source_index": 368,
+            "source": "PL-P4_r",
+            "converted_index": 368,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/PL-P4_r_421"
+          },
+          {
+            "source_index": 369,
+            "source": "FDS4-P4_r",
+            "converted_index": 369,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/FDS4-P4_r_422"
+          },
+          {
+            "source_index": 370,
+            "source": "FDS3-P4_r",
+            "converted_index": 370,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/FDS3-P4_r_423"
+          },
+          {
+            "source_index": 371,
+            "source": "FDS3-P5_r",
+            "converted_index": 371,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/FDS3-P5_r_424"
+          },
+          {
+            "source_index": 372,
+            "source": "FDP4-P4_r",
+            "converted_index": 372,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/FDP4-P4_r_425"
+          },
+          {
+            "source_index": 373,
+            "source": "FDP3-P4_r",
+            "converted_index": 373,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/FDP3-P4_r_426"
+          },
+          {
+            "source_index": 374,
+            "source": "FDP3-P5_r",
+            "converted_index": 374,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/FDP3-P5_r_427"
+          },
+          {
+            "source_index": 375,
+            "source": "EDC3-P4_r",
+            "converted_index": 375,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/EDC3-P4_r_428"
+          },
+          {
+            "source_index": 376,
+            "source": "RI3-P1_r",
+            "converted_index": 376,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/RI3-P1_r_429"
+          },
+          {
+            "source_index": 377,
+            "source": "RI3-P2_r",
+            "converted_index": 377,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/RI3-P2_r_430"
+          },
+          {
+            "source_index": 378,
+            "source": "LU_RB3-P1_r",
+            "converted_index": 378,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/LU_RB3-P1_r_431"
+          },
+          {
+            "source_index": 379,
+            "source": "LU_RB3-P2_r",
+            "converted_index": 379,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/LU_RB3-P2_r_432"
+          },
+          {
+            "source_index": 380,
+            "source": "UI_UB3-P1_r",
+            "converted_index": 380,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/UI_UB3-P1_r_433"
+          },
+          {
+            "source_index": 381,
+            "source": "UI_UB3-P2_r",
+            "converted_index": 381,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/UI_UB3-P2_r_434"
+          },
+          {
+            "source_index": 382,
+            "source": "RI4-P1_r",
+            "converted_index": 382,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/RI4-P1_r_435"
+          },
+          {
+            "source_index": 383,
+            "source": "LU_RB4-P1_r",
+            "converted_index": 383,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/LU_RB4-P1_r_436"
+          },
+          {
+            "source_index": 384,
+            "source": "UI_UB4-P1_r",
+            "converted_index": 384,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/UI_UB4-P1_r_437"
+          },
+          {
+            "source_index": 385,
+            "source": "RI5-P1_r",
+            "converted_index": 385,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/RI5-P1_r_438"
+          },
+          {
+            "source_index": 386,
+            "source": "LU_RB5-P1_r",
+            "converted_index": 386,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/LU_RB5-P1_r_439"
+          },
+          {
+            "source_index": 387,
+            "source": "UI_UB5-P1_r",
+            "converted_index": 387,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/UI_UB5-P1_r_440"
+          },
+          {
+            "source_index": 388,
+            "source": "3rdmcp_ellipsoid_site_FDS3_side_r",
+            "converted_index": 388,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3rdmcp_ellipsoid_site_FDS3_side_r_441"
+          },
+          {
+            "source_index": 389,
+            "source": "3rdmcp_ellipsoid_site_FDP3_side_r",
+            "converted_index": 389,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3rdmcp_ellipsoid_site_FDP3_side_r_442"
+          },
+          {
+            "source_index": 390,
+            "source": "3rdmcp_ellipsoid_site_EDC3_side_r",
+            "converted_index": 390,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3rdmcp_ellipsoid_site_EDC3_side_r_443"
+          },
+          {
+            "source_index": 391,
+            "source": "3rdmcp_ellipsoid_site_LU_RB3_side_r",
+            "converted_index": 391,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3rdmcp_ellipsoid_site_LU_RB3_side_r_444"
+          },
+          {
+            "source_index": 392,
+            "source": "FDS3-P6_r",
+            "converted_index": 392,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/FDS3-P6_r_448"
+          },
+          {
+            "source_index": 393,
+            "source": "FDS3-P7_r",
+            "converted_index": 393,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/FDS3-P7_r_449"
+          },
+          {
+            "source_index": 394,
+            "source": "FDP3-P6_r",
+            "converted_index": 394,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/FDP3-P6_r_450"
+          },
+          {
+            "source_index": 395,
+            "source": "FDP3-P7_r",
+            "converted_index": 395,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/FDP3-P7_r_451"
+          },
+          {
+            "source_index": 396,
+            "source": "EDC3-P5_r",
+            "converted_index": 396,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/EDC3-P5_r_452"
+          },
+          {
+            "source_index": 397,
+            "source": "EDC3-P6_r",
+            "converted_index": 397,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/EDC3-P6_r_453"
+          },
+          {
+            "source_index": 398,
+            "source": "RI3-P3_r",
+            "converted_index": 398,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/RI3-P3_r_454"
+          },
+          {
+            "source_index": 399,
+            "source": "LU_RB3-P3_r",
+            "converted_index": 399,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/LU_RB3-P3_r_455"
+          },
+          {
+            "source_index": 400,
+            "source": "LU_RB3-P4_r",
+            "converted_index": 400,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/LU_RB3-P4_r_456"
+          },
+          {
+            "source_index": 401,
+            "source": "UI_UB3-P3_r",
+            "converted_index": 401,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/UI_UB3-P3_r_457"
+          },
+          {
+            "source_index": 402,
+            "source": "UI_UB3-P4_r",
+            "converted_index": 402,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/UI_UB3-P4_r_458"
+          },
+          {
+            "source_index": 403,
+            "source": "Thirdpm_site_EDC3_side_r",
+            "converted_index": 403,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/Thirdpm_site_EDC3_side_r_459"
+          },
+          {
+            "source_index": 404,
+            "source": "Thirdpm_site_LU_RB3_side_r",
+            "converted_index": 404,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/Thirdpm_site_LU_RB3_side_r_460"
+          },
+          {
+            "source_index": 405,
+            "source": "Thirdpm_site_UI_UB3_side_r",
+            "converted_index": 405,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/Thirdpm_site_UI_UB3_side_r_461"
+          },
+          {
+            "source_index": 406,
+            "source": "FDS3-P8_r",
+            "converted_index": 406,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/FDS3-P8_r_465"
+          },
+          {
+            "source_index": 407,
+            "source": "FDP3-P8_r",
+            "converted_index": 407,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/FDP3-P8_r_466"
+          },
+          {
+            "source_index": 408,
+            "source": "FDP3-P9_r",
+            "converted_index": 408,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/FDP3-P9_r_467"
+          },
+          {
+            "source_index": 409,
+            "source": "EDC3-P7_r",
+            "converted_index": 409,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/EDC3-P7_r_468"
+          },
+          {
+            "source_index": 410,
+            "source": "EDC3-P8_r",
+            "converted_index": 410,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/EDC3-P8_r_469"
+          },
+          {
+            "source_index": 411,
+            "source": "LU_RB3-P5_r",
+            "converted_index": 411,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/LU_RB3-P5_r_470"
+          },
+          {
+            "source_index": 412,
+            "source": "UI_UB3-P5_r",
+            "converted_index": 412,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/UI_UB3-P5_r_471"
+          },
+          {
+            "source_index": 413,
+            "source": "Thirdmd_site_EDC3_side_r",
+            "converted_index": 413,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/Thirdmd_site_EDC3_side_r_472"
+          },
+          {
+            "source_index": 414,
+            "source": "FDP3-P10_r",
+            "converted_index": 414,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/distph3_r/FDP3-P10_r_476"
+          },
+          {
+            "source_index": 415,
+            "source": "EDC3-P9_r",
+            "converted_index": 415,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/distph3_r/EDC3-P9_r_477"
+          },
+          {
+            "source_index": 416,
+            "source": "MFtip_r",
+            "converted_index": 416,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/thirdmc_r/3proxph_r/midph3_r/distph3_r/MFtip_r_478"
+          },
+          {
+            "source_index": 417,
+            "source": "FDS5-P4_r",
+            "converted_index": 417,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/FDS5-P4_r_482"
+          },
+          {
+            "source_index": 418,
+            "source": "FDS4-P5_r",
+            "converted_index": 418,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/FDS4-P5_r_483"
+          },
+          {
+            "source_index": 419,
+            "source": "FDP5-P4_r",
+            "converted_index": 419,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/FDP5-P4_r_484"
+          },
+          {
+            "source_index": 420,
+            "source": "FDP4-P5_r",
+            "converted_index": 420,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/FDP4-P5_r_485"
+          },
+          {
+            "source_index": 421,
+            "source": "EDC4-P4_r",
+            "converted_index": 421,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/EDC4-P4_r_486"
+          },
+          {
+            "source_index": 422,
+            "source": "RI4-P2_r",
+            "converted_index": 422,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/RI4-P2_r_487"
+          },
+          {
+            "source_index": 423,
+            "source": "LU_RB4-P2_r",
+            "converted_index": 423,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/LU_RB4-P2_r_488"
+          },
+          {
+            "source_index": 424,
+            "source": "UI_UB4-P2_r",
+            "converted_index": 424,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/UI_UB4-P2_r_489"
+          },
+          {
+            "source_index": 425,
+            "source": "4thmcp_ellipsoid_site_FDS4_side_r",
+            "converted_index": 425,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4thmcp_ellipsoid_site_FDS4_side_r_490"
+          },
+          {
+            "source_index": 426,
+            "source": "4thmcp_ellipsoid_site_FDP4_side_r",
+            "converted_index": 426,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4thmcp_ellipsoid_site_FDP4_side_r_491"
+          },
+          {
+            "source_index": 427,
+            "source": "4thmcp_ellipsoid_site_EDC4_side_r",
+            "converted_index": 427,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4thmcp_ellipsoid_site_EDC4_side_r_492"
+          },
+          {
+            "source_index": 428,
+            "source": "4thmcp_ellipsoid_site_UI_UB4_side_r",
+            "converted_index": 428,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4thmcp_ellipsoid_site_UI_UB4_side_r_493"
+          },
+          {
+            "source_index": 429,
+            "source": "FDS4-P6_r",
+            "converted_index": 429,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/FDS4-P6_r_497"
+          },
+          {
+            "source_index": 430,
+            "source": "FDS4-P7_r",
+            "converted_index": 430,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/FDS4-P7_r_498"
+          },
+          {
+            "source_index": 431,
+            "source": "FDP4-P6_r",
+            "converted_index": 431,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/FDP4-P6_r_499"
+          },
+          {
+            "source_index": 432,
+            "source": "FDP4-P7_r",
+            "converted_index": 432,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/FDP4-P7_r_500"
+          },
+          {
+            "source_index": 433,
+            "source": "EDC4-P5_r",
+            "converted_index": 433,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/EDC4-P5_r_501"
+          },
+          {
+            "source_index": 434,
+            "source": "EDC4-P6_r",
+            "converted_index": 434,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/EDC4-P6_r_502"
+          },
+          {
+            "source_index": 435,
+            "source": "RI4-P3_r",
+            "converted_index": 435,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/RI4-P3_r_503"
+          },
+          {
+            "source_index": 436,
+            "source": "LU_RB4-P3_r",
+            "converted_index": 436,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/LU_RB4-P3_r_504"
+          },
+          {
+            "source_index": 437,
+            "source": "LU_RB4-P4_r",
+            "converted_index": 437,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/LU_RB4-P4_r_505"
+          },
+          {
+            "source_index": 438,
+            "source": "UI_UB4-P3_r",
+            "converted_index": 438,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/UI_UB4-P3_r_506"
+          },
+          {
+            "source_index": 439,
+            "source": "UI_UB4-P4_r",
+            "converted_index": 439,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/UI_UB4-P4_r_507"
+          },
+          {
+            "source_index": 440,
+            "source": "Fourthpm_site_EDC4_side_r",
+            "converted_index": 440,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/Fourthpm_site_EDC4_side_r_508"
+          },
+          {
+            "source_index": 441,
+            "source": "Fourthpm_site_UI_UB4_side_r",
+            "converted_index": 441,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/Fourthpm_site_UI_UB4_side_r_509"
+          },
+          {
+            "source_index": 442,
+            "source": "FDS4-P8_r",
+            "converted_index": 442,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/FDS4-P8_r_513"
+          },
+          {
+            "source_index": 443,
+            "source": "FDP4-P8_r",
+            "converted_index": 443,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/FDP4-P8_r_514"
+          },
+          {
+            "source_index": 444,
+            "source": "FDP4-P9_r",
+            "converted_index": 444,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/FDP4-P9_r_515"
+          },
+          {
+            "source_index": 445,
+            "source": "EDC4-P7_r",
+            "converted_index": 445,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/EDC4-P7_r_516"
+          },
+          {
+            "source_index": 446,
+            "source": "EDC4-P8_r",
+            "converted_index": 446,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/EDC4-P8_r_517"
+          },
+          {
+            "source_index": 447,
+            "source": "LU_RB4-P5_r",
+            "converted_index": 447,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/LU_RB4-P5_r_518"
+          },
+          {
+            "source_index": 448,
+            "source": "UI_UB4-P5_r",
+            "converted_index": 448,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/UI_UB4-P5_r_519"
+          },
+          {
+            "source_index": 449,
+            "source": "Fourthmd_site_EDC4_side_r",
+            "converted_index": 449,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/Fourthmd_site_EDC4_side_r_520"
+          },
+          {
+            "source_index": 450,
+            "source": "FDP4-P10_r",
+            "converted_index": 450,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/distph4_r/FDP4-P10_r_524"
+          },
+          {
+            "source_index": 451,
+            "source": "EDC4-P9_r",
+            "converted_index": 451,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/distph4_r/EDC4-P9_r_525"
+          },
+          {
+            "source_index": 452,
+            "source": "RFtip_r",
+            "converted_index": 452,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fourthmc_r/4proxph_r/midph4_r/distph4_r/RFtip_r_526"
+          },
+          {
+            "source_index": 453,
+            "source": "ECU-P6_r",
+            "converted_index": 453,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/ECU-P6_r_530"
+          },
+          {
+            "source_index": 454,
+            "source": "FCU-P5_r",
+            "converted_index": 454,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/FCU-P5_r_531"
+          },
+          {
+            "source_index": 455,
+            "source": "FDS5-P5_r",
+            "converted_index": 455,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/FDS5-P5_r_532"
+          },
+          {
+            "source_index": 456,
+            "source": "FDP5-P5_r",
+            "converted_index": 456,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/FDP5-P5_r_533"
+          },
+          {
+            "source_index": 457,
+            "source": "EDC5-P4_r",
+            "converted_index": 457,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/EDC5-P4_r_534"
+          },
+          {
+            "source_index": 458,
+            "source": "EDM-P5_r",
+            "converted_index": 458,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/EDM-P5_r_535"
+          },
+          {
+            "source_index": 459,
+            "source": "EDM-P6_r",
+            "converted_index": 459,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/EDM-P6_r_536"
+          },
+          {
+            "source_index": 460,
+            "source": "RI5-P2_r",
+            "converted_index": 460,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/RI5-P2_r_537"
+          },
+          {
+            "source_index": 461,
+            "source": "LU_RB5-P2_r",
+            "converted_index": 461,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/LU_RB5-P2_r_538"
+          },
+          {
+            "source_index": 462,
+            "source": "UI_UB5-P2_r",
+            "converted_index": 462,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/UI_UB5-P2_r_539"
+          },
+          {
+            "source_index": 463,
+            "source": "5thmcp_ellipsoid_site_FDS5_side_r",
+            "converted_index": 463,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5thmcp_ellipsoid_site_FDS5_side_r_540"
+          },
+          {
+            "source_index": 464,
+            "source": "5thmcp_ellipsoid_site_FDP5_side_r",
+            "converted_index": 464,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5thmcp_ellipsoid_site_FDP5_side_r_541"
+          },
+          {
+            "source_index": 465,
+            "source": "5thmcp_ellipsoid_site_EDC5_side_r",
+            "converted_index": 465,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5thmcp_ellipsoid_site_EDC5_side_r_542"
+          },
+          {
+            "source_index": 466,
+            "source": "5thmcp_ellipsoid_site_LU_RB5_side_r",
+            "converted_index": 466,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5thmcp_ellipsoid_site_LU_RB5_side_r_543"
+          },
+          {
+            "source_index": 467,
+            "source": "5thmcp_ellipsoid_site_UI_UB5_side_r",
+            "converted_index": 467,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5thmcp_ellipsoid_site_UI_UB5_side_r_544"
+          },
+          {
+            "source_index": 468,
+            "source": "EDM-P7_r",
+            "converted_index": 468,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/EDM-P7_r_548"
+          },
+          {
+            "source_index": 469,
+            "source": "FDS5-P6_r",
+            "converted_index": 469,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/FDS5-P6_r_549"
+          },
+          {
+            "source_index": 470,
+            "source": "FDS5-P7_r",
+            "converted_index": 470,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/FDS5-P7_r_550"
+          },
+          {
+            "source_index": 471,
+            "source": "FDP5-P6_r",
+            "converted_index": 471,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/FDP5-P6_r_551"
+          },
+          {
+            "source_index": 472,
+            "source": "FDP5-P7_r",
+            "converted_index": 472,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/FDP5-P7_r_552"
+          },
+          {
+            "source_index": 473,
+            "source": "EDC5-P5_r",
+            "converted_index": 473,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/EDC5-P5_r_553"
+          },
+          {
+            "source_index": 474,
+            "source": "EDC5-P6_r",
+            "converted_index": 474,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/EDC5-P6_r_554"
+          },
+          {
+            "source_index": 475,
+            "source": "RI5-P3_r",
+            "converted_index": 475,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/RI5-P3_r_555"
+          },
+          {
+            "source_index": 476,
+            "source": "LU_RB5-P3_r",
+            "converted_index": 476,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/LU_RB5-P3_r_556"
+          },
+          {
+            "source_index": 477,
+            "source": "LU_RB5-P4_r",
+            "converted_index": 477,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/LU_RB5-P4_r_557"
+          },
+          {
+            "source_index": 478,
+            "source": "UI_UB5-P3_r",
+            "converted_index": 478,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/UI_UB5-P3_r_558"
+          },
+          {
+            "source_index": 479,
+            "source": "UI_UB5-P4_r",
+            "converted_index": 479,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/UI_UB5-P4_r_559"
+          },
+          {
+            "source_index": 480,
+            "source": "Fifthpm_site_EDC5_side_r",
+            "converted_index": 480,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/Fifthpm_site_EDC5_side_r_560"
+          },
+          {
+            "source_index": 481,
+            "source": "Fifthpm_site_LU_RB5_side_r",
+            "converted_index": 481,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/Fifthpm_site_LU_RB5_side_r_561"
+          },
+          {
+            "source_index": 482,
+            "source": "Fifthpm_site_UI_UB5_side_r",
+            "converted_index": 482,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/Fifthpm_site_UI_UB5_side_r_562"
+          },
+          {
+            "source_index": 483,
+            "source": "FDS5-P8_r",
+            "converted_index": 483,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/FDS5-P8_r_566"
+          },
+          {
+            "source_index": 484,
+            "source": "FDP5-P8_r",
+            "converted_index": 484,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/FDP5-P8_r_567"
+          },
+          {
+            "source_index": 485,
+            "source": "FDP5-P9_r",
+            "converted_index": 485,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/FDP5-P9_r_568"
+          },
+          {
+            "source_index": 486,
+            "source": "EDC5-P7_r",
+            "converted_index": 486,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/EDC5-P7_r_569"
+          },
+          {
+            "source_index": 487,
+            "source": "EDC5-P8_r",
+            "converted_index": 487,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/EDC5-P8_r_570"
+          },
+          {
+            "source_index": 488,
+            "source": "LU_RB5-P5_r",
+            "converted_index": 488,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/LU_RB5-P5_r_571"
+          },
+          {
+            "source_index": 489,
+            "source": "UI_UB5-P5_r",
+            "converted_index": 489,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/UI_UB5-P5_r_572"
+          },
+          {
+            "source_index": 490,
+            "source": "Fifthmd_site_EDC5_side_r",
+            "converted_index": 490,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/Fifthmd_site_EDC5_side_r_573"
+          },
+          {
+            "source_index": 491,
+            "source": "EDM-P8_r",
+            "converted_index": 491,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/EDM-P8_r_574"
+          },
+          {
+            "source_index": 492,
+            "source": "FDP5-P10_r",
+            "converted_index": 492,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/distph5_r/FDP5-P10_r_578"
+          },
+          {
+            "source_index": 493,
+            "source": "EDC5-P9_r",
+            "converted_index": 493,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/distph5_r/EDC5-P9_r_579"
+          },
+          {
+            "source_index": 494,
+            "source": "EDM-P9_r",
+            "converted_index": 494,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/distph5_r/EDM-P9_r_580"
+          },
+          {
+            "source_index": 495,
+            "source": "LFtip_r",
+            "converted_index": 495,
+            "converted": "MuJoCo Model/worldbody/myoarm_r_root/clavicle_r/clavphant_r/scapula_r/scapphant_r/humphant_r/humphant1_r/humerus_r/ulna_r/radius_r/lunate_r/capitate_r/fifthmc_r/5proxph_r/midph5_r/distph5_r/LFtip_r_581"
+          }
+        ],
+        "joint": [
+          {
+            "source_index": 0,
+            "source": "pro_sup_r",
+            "converted_index": 0,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_pro_sup_r"
+          },
+          {
+            "source_index": 1,
+            "source": "deviation_r",
+            "converted_index": 1,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_deviation_r_flexion_r_ang0"
+          },
+          {
+            "source_index": 2,
+            "source": "flexion_r",
+            "converted_index": 2,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_deviation_r_flexion_r_ang1"
+          },
+          {
+            "source_index": 3,
+            "source": "cmc_flexion_r",
+            "converted_index": 3,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r_cmc_flexion_r_cmc_abduction_r_ang0"
+          },
+          {
+            "source_index": 4,
+            "source": "cmc_abduction_r",
+            "converted_index": 4,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r_cmc_flexion_r_cmc_abduction_r_ang1"
+          },
+          {
+            "source_index": 5,
+            "source": "mp_flexion_r",
+            "converted_index": 5,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r_proximal_thumb_r_mp_flexion_r"
+          },
+          {
+            "source_index": 6,
+            "source": "ip_flexion_r",
+            "converted_index": 6,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_trapezium_r_firstmc_r_proximal_thumb_r_distal_thumb_r_ip_flexion_r"
+          },
+          {
+            "source_index": 7,
+            "source": "mcp2_flexion_r",
+            "converted_index": 7,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r_mcp2_flexion_r_mcp2_abduction_r_ang0"
+          },
+          {
+            "source_index": 8,
+            "source": "mcp2_abduction_r",
+            "converted_index": 8,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r_mcp2_flexion_r_mcp2_abduction_r_ang1"
+          },
+          {
+            "source_index": 9,
+            "source": "pm2_flexion_r",
+            "converted_index": 9,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r_midph2_r_pm2_flexion_r"
+          },
+          {
+            "source_index": 10,
+            "source": "md2_flexion_r",
+            "converted_index": 10,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_secondmc_r_2proxph_r_midph2_r_distph2_r_md2_flexion_r"
+          },
+          {
+            "source_index": 11,
+            "source": "mcp3_flexion_r",
+            "converted_index": 11,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r_mcp3_flexion_r_mcp3_abduction_r_ang0"
+          },
+          {
+            "source_index": 12,
+            "source": "mcp3_abduction_r",
+            "converted_index": 12,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r_mcp3_flexion_r_mcp3_abduction_r_ang1"
+          },
+          {
+            "source_index": 13,
+            "source": "pm3_flexion_r",
+            "converted_index": 13,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r_midph3_r_pm3_flexion_r"
+          },
+          {
+            "source_index": 14,
+            "source": "md3_flexion_r",
+            "converted_index": 14,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_thirdmc_r_3proxph_r_midph3_r_distph3_r_md3_flexion_r"
+          },
+          {
+            "source_index": 15,
+            "source": "mcp4_flexion_r",
+            "converted_index": 15,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r_mcp4_flexion_r_mcp4_abduction_r_ang0"
+          },
+          {
+            "source_index": 16,
+            "source": "mcp4_abduction_r",
+            "converted_index": 16,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r_mcp4_flexion_r_mcp4_abduction_r_ang1"
+          },
+          {
+            "source_index": 17,
+            "source": "pm4_flexion_r",
+            "converted_index": 17,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r_midph4_r_pm4_flexion_r"
+          },
+          {
+            "source_index": 18,
+            "source": "md4_flexion_r",
+            "converted_index": 18,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fourthmc_r_4proxph_r_midph4_r_distph4_r_md4_flexion_r"
+          },
+          {
+            "source_index": 19,
+            "source": "mcp5_flexion_r",
+            "converted_index": 19,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r_mcp5_flexion_r_mcp5_abduction_r_ang0"
+          },
+          {
+            "source_index": 20,
+            "source": "mcp5_abduction_r",
+            "converted_index": 20,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r_mcp5_flexion_r_mcp5_abduction_r_ang1"
+          },
+          {
+            "source_index": 21,
+            "source": "pm5_flexion_r",
+            "converted_index": 21,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r_midph5_r_pm5_flexion_r"
+          },
+          {
+            "source_index": 22,
+            "source": "md5_flexion_r",
+            "converted_index": 22,
+            "converted": "MuJoCo Model_worldbody_myoarm_r_root_clavicle_r_clavphant_r_scapula_r_scapphant_r_humphant_r_humphant1_r_humerus_r_ulna_r_radius_r_lunate_r_capitate_r_fifthmc_r_5proxph_r_midph5_r_distph5_r_md5_flexion_r"
+          }
+        ]
+      },
+      "poses": [
+        {
+          "pose": 0,
+          "static_force_max_abs_error": 0.005292138318679918,
+          "static_force_mismatches": 0,
+          "mutation_detected": true,
+          "trajectory_max_qpos_error": 2.593558862884482e-05,
+          "first_step_qpos_error": 1.6789897202260963e-08,
+          "largest_qpos_error_joint": "flexion_r",
+          "largest_force_error_actuator": "ECRL_r",
+          "trajectory_max_force_error": 0.003063764603297159,
+          "first_failure": null,
+          "native_max_contacts": 0,
+          "trajectory_within_bounds": true
+        },
+        {
+          "pose": 1,
+          "static_force_max_abs_error": 0.005309420137990628,
+          "static_force_mismatches": 0,
+          "mutation_detected": true,
+          "trajectory_max_qpos_error": 2.643657651257847e-05,
+          "first_step_qpos_error": 1.7188068804178946e-08,
+          "largest_qpos_error_joint": "flexion_r",
+          "largest_force_error_actuator": "ECRL_r",
+          "trajectory_max_force_error": 0.0030275767824861077,
+          "first_failure": null,
+          "native_max_contacts": 0,
+          "trajectory_within_bounds": true
+        }
+      ],
+      "passed": true,
+      "messages": []
+    }
+  ]
+}
